@@ -7,7 +7,7 @@ import json
 import os
 import uuid
 from collections.abc import AsyncIterator
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -348,3 +348,75 @@ async def test_services_and_wallet_payments_add_up(store: Store) -> None:
     s = await store.summary()
     # tubo 24 + serbisyo (15 + 15 + 2.40) - gastos 0
     assert (s["profit"], s["services"], s["net_profit"]) == (D("24.00"), D("32.40"), D("56.40"))
+
+
+async def test_airplane_mode_day_syncs_into_its_own_day(store: Store) -> None:
+    """A whole day made offline yesterday and sent today lands on yesterday, kaha included."""
+    kape = await store.product("Kape", "9")
+    await store.stock_in(kape, 20, "150")  # 7.50 each
+    await store.as_owner()
+    gcash = (
+        await store.run(
+            "insert into public.wallets (store_id, name, type) values (:s, 'GCash', 'gcash') "
+            "returning id",
+            s=store.id,
+        )
+    )[0]["id"]
+    await store.run(
+        "insert into public.wallet_fee_rules (store_id, wallet_id, applies_to, min_amount, "
+        "max_amount, fee) values (:s, :g, 'cash_in', 1, 1000, 10)",
+        s=store.id,
+        g=gcash,
+    )
+    cust = (
+        await store.run(
+            "insert into public.customers (store_id, name) values (:s, 'Mang Ben') returning id",
+            s=store.id,
+        )
+    )[0]["id"]
+    await store.login(store.admin)
+    await store.run(
+        "select * from public.record_wallet_txn(:c, 'top_up', :w, 1000, p_from_drawer => false)",
+        c=uuid.uuid4(),
+        w=gcash,
+    )
+
+    at = datetime.now(UTC) - timedelta(days=1)
+    yesterday = (at + timedelta(hours=8)).date()  # Manila is UTC+8, no DST
+
+    async def offline_sale(payment: str, qty: int, paid: str | None = None) -> None:
+        await store.run(
+            "select * from public.record_sale(:cid, cast(:pay as public.payment_method), "
+            "cast(:items as jsonb), :paid, :cust, p_sold_at => :at, p_offline => true)",
+            cid=uuid.uuid4(),
+            pay=payment,
+            items=json.dumps([{"product_id": str(kape), "qty": qty}]),
+            paid=D(paid) if paid else None,
+            cust=cust if payment == "utang" else None,
+            at=at,
+        )
+
+    await store.login(store.encoder)
+    await offline_sale("cash", 3, "30")  # kaha +27
+    await offline_sale("gcash", 1)  # GCash, not kaha
+    await offline_sale("utang", 2)  # listahan 18
+    await store.run(
+        "select public.record_utang_payment(:c, 10, p_client_id => :id, p_paid_at => :at)",
+        c=cust,
+        id=uuid.uuid4(),
+        at=at,
+    )  # kaha +10
+    await store.run(
+        "select * from public.record_wallet_txn(:c, 'cash_in', :w, 200, "
+        "p_created_at => :at, p_offline => true)",
+        c=uuid.uuid4(),
+        w=gcash,
+        at=at,
+    )  # kaha +210, fee 10 is services income
+
+    s = await store.summary(yesterday)
+    assert (s["sales_count"], s["gross"], s["cost"], s["profit"]) == (3, D("54"), D("45"), D("9"))
+    assert (s["services"], s["net_profit"]) == (D("10"), D("19"))
+    assert (await store.summary())["sales_count"] == 0  # nothing landed on today
+    kaha = (await store.run("select * from public.expected_cash(:d)", d=yesterday))[0]
+    assert (kaha["opening"], kaha["expected"]) == (0, D("247"))  # 27 + 10 + 210
