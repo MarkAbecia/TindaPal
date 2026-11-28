@@ -62,15 +62,20 @@ class Store:
         )
 
     async def sale(
-        self, payment: str, items: list[tuple[uuid.UUID, int, str]], paid: str | None = None
+        self,
+        payment: str,
+        items: list[tuple[uuid.UUID, int, str]],
+        paid: str | None = None,
+        customer: uuid.UUID | None = None,
     ) -> dict[str, object]:
         rows = await self.run(
             "select * from public.record_sale(:cid, cast(:pay as public.payment_method), "
-            "cast(:items as jsonb), :paid)",
+            "cast(:items as jsonb), :paid, :cust)",
             cid=uuid.uuid4(),
             pay=payment,
             items=json.dumps([{"product_id": str(p), "qty": q, "as": a} for p, q, a in items]),
             paid=D(paid) if paid else None,
+            cust=customer,
         )
         return rows[0]
 
@@ -206,3 +211,67 @@ async def test_oversell_blocked_unless_store_allows_it(store: Store) -> None:
     # stock at or below zero: the new average is just the incoming unit cost
     await store.stock_in(item, 10, "40")
     assert await store.unit_cost(item) == D("4.0000")
+
+
+async def test_void_returns_stock_at_its_snapshot_cost(store: Store) -> None:
+    kape = await store.product("Kape", "12")
+    await store.stock_in(kape, 10, "70")  # 7.00 each
+    await store.login(store.encoder)
+    sale = await store.sale("cash", [(kape, 4, "piece")])  # leaves at 7.00
+    await store.stock_in(kape, 6, "60")  # 6 x 7.00 + 60 = 102 / 12 = 8.50
+    assert await store.unit_cost(kape) == D("8.5000")
+
+    await store.login(store.encoder)
+    await store.run("select public.request_void(:s, 'mali')", s=sale["sale_id"])
+    await store.login(store.admin)
+    await store.run("select public.void_sale(:s)", s=sale["sale_id"])
+    # the 4 come back at 7.00, not today's 8.50: (12 x 8.50 + 4 x 7.00) / 16 = 8.125
+    assert await store.unit_cost(kape) == D("8.1250")
+    s = await store.summary()
+    assert (s["sales_count"], s["gross"], s["profit"]) == (0, D("0"), D("0"))
+
+
+async def test_utang_oldest_first_and_net_profit(store: Store) -> None:
+    item = await store.product("Sardinas", "25")
+    await store.stock_in(item, 20, "400")  # 20.00 each
+    await store.login(store.encoder)
+    cust: uuid.UUID = (
+        await store.run(
+            "insert into public.customers (store_id, name, phone_last4) "
+            "values (:s, 'Aling Nena', '4321') returning id",
+            s=store.id,
+        )
+    )[0]["id"]  # type: ignore[assignment]
+    first = await store.sale("utang", [(item, 2, "piece")], customer=cust)  # 50
+    second = await store.sale("utang", [(item, 1, "piece")], customer=cust)  # 25
+    await store.as_owner()
+    await store.run(
+        "update public.sales set sold_at = now() - interval '9 days' where id = :i",
+        i=first["sale_id"],
+    )
+
+    await store.login(store.encoder)
+    with pytest.raises(DBAPIError, match="payment_exceeds_balance"):
+        async with store.conn.begin_nested():
+            await store.run("select public.record_utang_payment(:c, 75.01)", c=cust)
+    left = await store.run("select public.record_utang_payment(:c, 50) as b", c=cust)
+    assert left[0]["b"] == D("25.00")
+    # the 50 paid off the 9-day-old utang: what's left is only as old as the second sale
+    row = (await store.run("select * from public.customer_balances()"))[0]
+    sold = await store.run("select sold_at from public.sales where id = :i", i=second["sale_id"])
+    assert (row["balance"], row["oldest_unpaid_at"]) == (D("25.00"), sold[0]["sold_at"])
+
+    # nawala: 1 x 20.00 becomes a Nawala expense; plus a 30.00 pamasahe
+    await store.run("select public.request_adjustment(:p, -1, 'nawala')", p=item)
+    await store.login(store.admin)
+    adj = await store.run("select id from public.stock_adjustments")
+    await store.run("select public.decide_adjustment(:a, true)", a=adj[0]["id"])
+    await store.run(
+        "insert into public.expenses (store_id, category, amount, expense_date) "
+        "values (:s, 'pamasahe', 30, public.store_today())",
+        s=store.id,
+    )
+    s = await store.summary()
+    # only today's 25 counts as today's sale (the 50 was 9 days ago): tubo 5, gastos 50, net -45
+    assert (s["gross"], s["utang"], s["profit"]) == (D("25.00"), D("25.00"), D("5.00"))
+    assert (s["expenses"], s["net_profit"]) == (D("50.00"), D("-45.00"))
