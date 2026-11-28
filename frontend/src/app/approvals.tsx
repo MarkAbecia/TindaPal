@@ -4,21 +4,32 @@ import { ScrollView, View } from 'react-native';
 
 import { Button, ErrorText, Text } from '@/components/ui';
 import { decideAdjustment, type PendingAdjustment, usePendingAdjustments } from '@/features/products/api';
-import { useSales } from '@/features/sales/api';
+import { clearReview, useSales } from '@/features/sales/api';
 import { SaleRow } from '@/features/sales/SaleRow';
+import { useReviewTxns } from '@/features/wallets/api';
+import { formatPHP } from '@/lib/money';
 import { dbErrorKey, dbErrorName } from '@/lib/supabase';
+import { needsInternet } from '@/features/offline/ui';
 
 /** Owner: what the bantay asked for. The database refuses these calls from anyone else. */
-export default function Approvals() {
+function Approvals() {
   const { t } = useTranslation();
   const voids = useSales({ requestedOnly: true });
   const adjustments = usePendingAdjustments();
+  const flaggedSales = useSales({ review: true });
+  const flaggedTxns = useReviewTxns();
   const [open, setOpen] = useState<string | null>(null);
-  const none = voids.data?.length === 0 && adjustments.data?.length === 0;
+  const none =
+    voids.data?.length === 0 &&
+    adjustments.data?.length === 0 &&
+    flaggedSales.data?.length === 0 &&
+    flaggedTxns.data?.length === 0;
 
   return (
     <ScrollView contentContainerClassName="gap-4 p-4 pb-10">
-      {(voids.isError || adjustments.isError) && <ErrorText>{t('common.error')}</ErrorText>}
+      {(voids.isError || adjustments.isError || flaggedSales.isError || flaggedTxns.isError) && (
+        <ErrorText>{t('common.error')}</ErrorText>
+      )}
       {none && <Text className="mt-8 text-center text-lg text-muted">{t('approvals.none')}</Text>}
 
       {!!voids.data?.length && (
@@ -28,6 +39,30 @@ export default function Approvals() {
           </Text>
           {voids.data.map((s) => (
             <SaleRow key={s.id} sale={s} open={open === s.id} onToggle={() => setOpen(open === s.id ? null : s.id)} />
+          ))}
+        </View>
+      )}
+
+      {!!(flaggedSales.data?.length || flaggedTxns.data?.length) && (
+        <View className="gap-2">
+          <Text weight="bold" className="text-lg">
+            {t('approvals.review')}
+          </Text>
+          <Text className="text-sm text-muted">{t('approvals.reviewHint')}</Text>
+          {flaggedSales.data?.map((s) => (
+            <View key={s.id} className="gap-2">
+              <SaleRow sale={s} open={open === s.id} onToggle={() => setOpen(open === s.id ? null : s.id)} />
+              <ReviewedButton target={{ saleId: s.id }} />
+            </View>
+          ))}
+          {flaggedTxns.data?.map((x) => (
+            <View key={x.id} className="gap-2 rounded-2xl border border-line bg-card p-3">
+              <Text weight="semibold" className="text-lg">
+                {t(`wallets.${x.type}`)} · {x.wallet} · {formatPHP(x.amount)}
+              </Text>
+              <Text className="text-sm text-muted">{t('approvals.reviewTxnHint')}</Text>
+              <ReviewedButton target={{ txnId: x.id }} />
+            </View>
           ))}
         </View>
       )}
@@ -43,6 +78,29 @@ export default function Approvals() {
         </View>
       )}
     </ScrollView>
+  );
+}
+
+function ReviewedButton({ target }: { target: { saleId?: string; txnId?: string } }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const done = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await clearReview(target);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      {failed && <ErrorText>{t('common.error')}</ErrorText>}
+      <Button variant="secondary" icon="checkmark" label={t('approvals.reviewed')} busy={busy} onPress={done} />
+    </>
   );
 }
 
@@ -91,3 +149,5 @@ function AdjustmentRow({ adjustment: a }: { adjustment: PendingAdjustment }) {
     </View>
   );
 }
+
+export default needsInternet(Approvals);

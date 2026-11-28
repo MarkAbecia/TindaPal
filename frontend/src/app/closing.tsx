@@ -9,9 +9,10 @@ import { useWallets } from '@/features/wallets/api';
 import { manilaDate } from '@/lib/dates';
 import { type Centavos, formatPHP, parsePesos } from '@/lib/money';
 import { dbErrorKey } from '@/lib/supabase';
+import { needsInternet } from '@/features/offline/ui';
 
 /** Pagsasara: count the kaha and each wallet. The bantay sees kulang/sobra only after saving. */
-export default function Closing() {
+function Closing() {
   const { t } = useTranslation();
   const day = manilaDate();
   const isAdmin = useProfile().data?.role === 'admin';
@@ -189,3 +190,5 @@ function AmountForm({ label, hint, onSave }: { label: string; hint: string; onSa
     </>
   );
 }
+
+export default needsInternet(Closing);

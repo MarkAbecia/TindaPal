@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { submit } from '@/features/offline/outbox';
 import { manilaDate } from '@/lib/dates';
 import { type Centavos, dbCentavos, fromCentavos } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
@@ -15,27 +16,33 @@ const MONEY_KEYS = ['products', 'today-sales-count', 'today-sales', 'daily-summa
 export const refresh = (...keys: string[]) =>
   Promise.all([...MONEY_KEYS, ...keys].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 
-/** The database prices the sale; the phone only sends what and how many. */
+/** The database prices the sale; the phone only sends what and how many. Offline it waits in
+ * the outbox (`queued`), and the sukli is worked out from the total the phone showed. */
 export async function recordSale(
   clientId: string,
   payment: Payment,
   lines: CartLine[],
   paid: Centavos | null,
-  customerId: string | null = null,
-  walletId: string | null = null,
+  customerId: string | null,
+  walletId: string | null,
+  localTotal: Centavos,
 ) {
-  const { data, error } = await supabase.rpc('record_sale', {
-    p_client_id: clientId,
-    p_payment: payment,
-    p_items: lines.map((l) => ({ product_id: l.productId, qty: l.qty, as: l.as })),
-    p_amount_paid: paid === null ? null : fromCentavos(paid),
-    p_customer_id: customerId,
-    p_wallet_id: walletId,
-  });
-  if (error) throw error;
+  const sent = await submit(
+    'sale',
+    {
+      p_client_id: clientId,
+      p_payment: payment,
+      p_items: lines.map((l) => ({ product_id: l.productId, qty: l.qty, as: l.as })),
+      p_amount_paid: paid === null ? null : fromCentavos(paid),
+      p_customer_id: customerId,
+      p_wallet_id: walletId,
+    },
+    { amount: localTotal, localTotal },
+  );
+  if (!sent) return { total: localTotal, change: paid === null ? 0 : Math.max(paid - localTotal, 0), queued: true };
   await refresh('customers', 'customer-history');
-  const row = (data as { total: number; change_due: number }[])[0];
-  return { total: dbCentavos(row.total), change: dbCentavos(row.change_due) };
+  const row = (sent.data as { total: number; change_due: number }[])[0];
+  return { total: dbCentavos(row.total), change: dbCentavos(row.change_due), queued: false };
 }
 
 export function useTodaySalesCount() {
@@ -61,9 +68,10 @@ export type SaleHeader = {
 };
 
 /** Sale headers (no cost): the bantay sees these too. `requestedOnly` = waiting for the owner. */
-export function useSales(opts: { day?: string; requestedOnly?: boolean }) {
+/** `review`: sales recorded offline past the stock or the cash given, for the owner to check. */
+export function useSales(opts: { day?: string; requestedOnly?: boolean; review?: boolean }) {
   return useQuery({
-    queryKey: [opts.requestedOnly ? 'approvals' : 'today-sales', 'sales', opts.day ?? null],
+    queryKey: [opts.requestedOnly || opts.review ? 'approvals' : 'today-sales', opts.review ? 'review' : 'sales', opts.day ?? null],
     queryFn: async (): Promise<SaleHeader[]> => {
       let q = supabase
         .from('sales')
@@ -71,6 +79,7 @@ export function useSales(opts: { day?: string; requestedOnly?: boolean }) {
         .order('sold_at', { ascending: false })
         .limit(200);
       if (opts.requestedOnly) q = q.eq('status', 'ok').not('void_requested_at', 'is', null);
+      if (opts.review) q = q.eq('needs_review', true);
       if (opts.day) {
         const next = new Date(Date.parse(`${opts.day}T00:00:00+08:00`) + 86_400_000).toISOString();
         q = q.gte('sold_at', `${opts.day}T00:00:00+08:00`).lt('sold_at', next);
@@ -92,6 +101,13 @@ export function useSales(opts: { day?: string; requestedOnly?: boolean }) {
 }
 
 export const useTodaySales = () => useSales({ day: manilaDate() });
+
+/** Owner: the flagged offline sale or wallet transaction has been checked. */
+export async function clearReview(target: { saleId?: string; txnId?: string }) {
+  const { error } = await supabase.rpc('clear_review', { p_sale_id: target.saleId ?? null, p_txn_id: target.txnId ?? null });
+  if (error) throw error;
+  await refresh();
+}
 
 /** Bantay: ask the owner. Owner: void now (stock back, off the report). */
 export async function requestVoid(saleId: string, reason: string) {

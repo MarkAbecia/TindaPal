@@ -20,10 +20,11 @@ import { useProfile } from '@/features/profile/api';
 import { type Centavos, formatPHP } from '@/lib/money';
 import { dbErrorKey } from '@/lib/supabase';
 import { palette } from '@/lib/theme';
+import { needsInternet } from '@/features/offline/ui';
 
 type TextName = 'name' | 'unit' | 'price' | 'packName' | 'packSize' | 'packPrice' | 'lowStockAt';
 
-export default function ProductScreen() {
+function ProductScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const isNew = id === 'new';
@@ -228,3 +229,5 @@ function ProfitLine({ label, profit, marginPct }: { label: string; profit: Centa
     </Text>
   );
 }
+
+export default needsInternet(ProductScreen);

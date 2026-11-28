@@ -312,7 +312,8 @@
     "txn_unavailable": "That transaction can no longer be changed.",
     "void_the_sale": "Void the sale instead.",
     "invalid_txn": "Check the transaction.",
-    "already_counted": "Already counted today. Ask the owner to count again."
+    "already_counted": "Already counted today. Ask the owner to count again.",
+    "stale_offline": "This record is too old (over 3 days) or has a wrong phone time."
   },
   "approvals": {
     "title": "Requests",
@@ -321,7 +322,11 @@
     "none": "Nothing waiting.",
     "approve": "Approve",
     "reject": "Reject",
-    "waiting": "Requests waiting: {{count}}"
+    "waiting": "Requests waiting: {{count}}",
+    "review": "Recorded offline: please check",
+    "reviewHint": "These went past the stock, the cash given or a wallet balance while the phone was offline.",
+    "reviewTxnHint": "The wallet did not have enough balance at the time.",
+    "reviewed": "Checked"
   },
   "adjust": {
     "title": "Adjust stock",
@@ -409,6 +414,38 @@
       "wallet_reconciliations": "Wallet counts",
       "profiles": "Users",
       "store_devices": "Store phones"
+    }
+  },
+  "sync": {
+    "title": "Sync",
+    "synced": "All sent",
+    "offline": "No internet",
+    "waitingCount": "{{count}} waiting to send",
+    "failedCount": "{{count}} not sent",
+    "needsInternet": "This needs internet",
+    "needsInternetHint": "Selling, utang, cash-in/out, gastos and stock-in still work offline. Come back here when you are online.",
+    "signOutBlocked": "Some records are still on this phone. Connect to the internet and wait for them to send first.",
+    "savedOffline": "Saved on the phone. It will be sent when there is internet.",
+    "intro": "Records made without internet are sent here, oldest first.",
+    "offlineIntro": "No internet. Keep selling: records stay on this phone and are sent when it is back.",
+    "now": "Send now",
+    "failedTitle": "Not sent",
+    "failedHint": "The store refused these. Tell the owner, then remove them here.",
+    "discard": "Remove",
+    "discardSure": "Tap again to remove",
+    "priceTitle": "Price changed while offline",
+    "priceChanged": "Sale at {{time}}: the phone showed {{phone}}, saved as {{saved}} (the new price).",
+    "ok": "OK",
+    "waitingTitle": "Waiting to send ({{count}})",
+    "allSent": "Nothing waiting.",
+    "kind": {
+      "sale": "Sale",
+      "wallet": "Cash-in / cash-out / load",
+      "payment": "Utang payment",
+      "stock_in": "Stock-in",
+      "adjust": "Stock correction",
+      "customer": "New customer",
+      "expense": "Gastos"
     }
   }
 }

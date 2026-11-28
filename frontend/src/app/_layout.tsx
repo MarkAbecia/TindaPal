@@ -2,7 +2,7 @@ import '../global.css';
 
 import { Baloo2_800ExtraBold } from '@expo-google-fonts/baloo-2';
 import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -10,11 +10,13 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { startSync } from '@/features/offline/outbox';
 import { restoreLanguage } from '@/lib/i18n';
 import { palette, themeVars } from '@/lib/theme';
-import { queryClient, useSession } from '@/stores/session';
+import { persistOptions, queryClient, useSession } from '@/stores/session';
 
 void SplashScreen.preventAutoHideAsync();
+startSync();
 
 export default function RootLayout() {
   const { t } = useTranslation();
@@ -41,7 +43,7 @@ export default function RootLayout() {
   if (!done) return null;
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <View style={[{ flex: 1 }, themeVars]}>
         <StatusBar style="dark" />
         <Stack
@@ -70,12 +72,13 @@ export default function RootLayout() {
             <Stack.Screen name="closing" options={{ headerShown: true, title: t('closing.title') }} />
             <Stack.Screen name="users" options={{ headerShown: true, title: t('team.title') }} />
             <Stack.Screen name="audit" options={{ headerShown: true, title: t('audit.title') }} />
+            <Stack.Screen name="sync" options={{ headerShown: true, title: t('sync.title') }} />
           </Stack.Protected>
           <Stack.Protected guard={!session}>
             <Stack.Screen name="(auth)" />
           </Stack.Protected>
         </Stack>
       </View>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }

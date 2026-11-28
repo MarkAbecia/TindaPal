@@ -20,11 +20,12 @@ import { WalletCard } from '@/features/wallets/WalletCard';
 import { formatPHP, fromCentavos, parsePesos } from '@/lib/money';
 import { dbErrorKey } from '@/lib/supabase';
 import { palette } from '@/lib/theme';
+import { needsInternet } from '@/features/offline/ui';
 
 const TYPES: WalletType[] = ['gcash', 'maya', 'load', 'cash_reserve'];
 
 /** Owner only: budgets, fee brackets and moving money in and out of each wallet. */
-export default function Wallets() {
+function Wallets() {
   const { t } = useTranslation();
   const wallets = useWallets();
   const [adding, setAdding] = useState(false);
@@ -227,3 +228,5 @@ function FeeRules({ wallet }: { wallet: Wallet }) {
     </View>
   );
 }
+
+export default needsInternet(Wallets);

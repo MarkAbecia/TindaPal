@@ -7,11 +7,12 @@ import { useProfile } from '@/features/profile/api';
 import { type LoadProduct, type Network, saveLoadProduct, useLoadCosts, useLoadProducts } from '@/features/wallets/api';
 import { formatPHP, fromCentavos, parsePesos } from '@/lib/money';
 import { dbErrorKey } from '@/lib/supabase';
+import { needsInternet } from '@/features/offline/ui';
 
 const NETWORKS: Network[] = ['globe_tm', 'smart_tnt', 'dito'];
 
 /** Owner only: load and promo prices, and what each costs the store (costs are admin-only in RLS). */
-export default function LoadCatalog() {
+function LoadCatalog() {
   const { t } = useTranslation();
   const loads = useLoadProducts();
   const costs = useLoadCosts(true);
@@ -109,3 +110,5 @@ function LoadForm({ load, cost, onDone }: { load?: LoadProduct; cost?: number; o
     </View>
   );
 }
+
+export default needsInternet(LoadCatalog);

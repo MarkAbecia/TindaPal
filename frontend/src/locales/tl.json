@@ -312,7 +312,8 @@
     "txn_unavailable": "Hindi na mababago ang transaksyong iyon.",
     "void_the_sale": "I-void na lang ang benta.",
     "invalid_txn": "Suriin ang transaksyon.",
-    "already_counted": "Nabilang na ngayong araw. Pabilangin ulit sa may-ari."
+    "already_counted": "Nabilang na ngayong araw. Pabilangin ulit sa may-ari.",
+    "stale_offline": "Masyadong luma ang talang ito (lampas 3 araw) o mali ang oras ng phone."
   },
   "approvals": {
     "title": "Mga hiling",
@@ -321,7 +322,11 @@
     "none": "Walang naghihintay.",
     "approve": "Aprubahan",
     "reject": "Tanggihan",
-    "waiting": "Naghihintay na hiling: {{count}}"
+    "waiting": "Naghihintay na hiling: {{count}}",
+    "review": "Naitala nang offline: pakisuri",
+    "reviewHint": "Lumampas ang mga ito sa stock, sa perang ibinigay o sa balanse ng wallet habang offline ang phone.",
+    "reviewTxnHint": "Kulang ang balanse ng wallet noong oras na iyon.",
+    "reviewed": "Nasuri na"
   },
   "adjust": {
     "title": "Ayusin ang stock",
@@ -409,6 +414,38 @@
       "wallet_reconciliations": "Bilang ng wallet",
       "profiles": "Mga user",
       "store_devices": "Mga store phone"
+    }
+  },
+  "sync": {
+    "title": "Pagpapadala",
+    "synced": "Naipadala lahat",
+    "offline": "Walang internet",
+    "waitingCount": "{{count}} hindi pa naipapadala",
+    "failedCount": "{{count}} hindi naipadala",
+    "needsInternet": "Kailangan ng internet dito",
+    "needsInternetHint": "Gumagana pa rin nang walang internet ang benta, utang, cash-in/out, gastos at stock-in. Bumalik dito kapag may internet na.",
+    "signOutBlocked": "May mga tala pa sa phone na ito. Kumonekta sa internet at hintaying maipadala muna.",
+    "savedOffline": "Naka-save sa phone. Ipapadala kapag may internet na.",
+    "intro": "Dito ipinapadala ang mga talang ginawa nang walang internet, simula sa pinakaluma.",
+    "offlineIntro": "Walang internet. Tuloy lang ang benta: naka-save sa phone at ipapadala pagbalik ng internet.",
+    "now": "Ipadala na",
+    "failedTitle": "Hindi naipadala",
+    "failedHint": "Tinanggihan ito ng tindahan. Sabihan ang may-ari, saka alisin dito.",
+    "discard": "Alisin",
+    "discardSure": "Pindutin ulit para alisin",
+    "priceTitle": "Nagbago ang presyo habang offline",
+    "priceChanged": "Benta noong {{time}}: {{phone}} ang lumabas sa phone, {{saved}} ang na-save (bagong presyo).",
+    "ok": "Sige",
+    "waitingTitle": "Hindi pa naipapadala ({{count}})",
+    "allSent": "Walang naghihintay.",
+    "kind": {
+      "sale": "Benta",
+      "wallet": "Cash-in / cash-out / load",
+      "payment": "Bayad sa utang",
+      "stock_in": "Stock-in",
+      "adjust": "Pagtama ng stock",
+      "customer": "Bagong suki",
+      "expense": "Gastos"
     }
   }
 }

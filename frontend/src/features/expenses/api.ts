@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { submit } from '@/features/offline/outbox';
 import { refresh } from '@/features/sales/api';
+import { uuid } from '@/features/sales/cart';
 import { type Centavos, dbCentavos, fromCentavos } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 
@@ -42,16 +44,20 @@ export async function addExpense(
   day: string,
   input: { category: ExpenseCategory; amount: Centavos; note: string; fromDrawer: boolean },
 ) {
-  const { error } = await supabase.from('expenses').insert({
-    store_id: storeId,
-    expense_date: day,
-    category: input.category,
-    amount: fromCentavos(input.amount),
-    note: input.note.trim() || null,
-    paid_from_drawer: input.fromDrawer,
-  });
-  if (error) throw error;
-  await refresh('expenses');
+  const sent = await submit(
+    'expense',
+    {
+      id: uuid(),
+      store_id: storeId,
+      expense_date: day,
+      category: input.category,
+      amount: fromCentavos(input.amount),
+      note: input.note.trim() || null,
+      paid_from_drawer: input.fromDrawer,
+    },
+    { amount: input.amount },
+  );
+  if (sent) await refresh('expenses');
 }
 
 export async function deleteExpense(id: string) {

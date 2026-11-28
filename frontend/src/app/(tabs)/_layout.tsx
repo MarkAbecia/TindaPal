@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, ErrorText } from '@/components/ui';
 import { canSeeTab, TABS } from '@/features/auth/roles';
+import { SyncBadge, useCanSignOut } from '@/features/offline/ui';
 import { useProfile } from '@/features/profile/api';
 import { setLanguage } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -17,6 +18,7 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const profile = useProfile();
   const saved = profile.data?.language;
+  const canSignOut = useCanSignOut();
 
   // the user's saved language wins on login
   useEffect(() => {
@@ -35,7 +37,12 @@ export default function TabsLayout() {
       <View className="flex-1 justify-center gap-4 bg-canvas px-6">
         <ErrorText>{t(profile.isError ? 'common.error' : 'auth.noProfile')}</ErrorText>
         {profile.isError && <Button label={t('common.retry')} onPress={() => profile.refetch()} />}
-        <Button label={t('common.signOut')} variant="secondary" onPress={() => supabase.auth.signOut()} />
+        <Button
+          label={t('common.signOut')}
+          variant="secondary"
+          disabled={!canSignOut}
+          onPress={() => supabase.auth.signOut()}
+        />
       </View>
     );
   }
@@ -47,14 +54,17 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: palette.card },
         headerTitleStyle: { fontFamily: 'Baloo2_800ExtraBold', fontSize: 24, color: palette.fg },
         headerRight: () => (
-          <Pressable
+          <View className="flex-row items-center">
+            <SyncBadge />
+            <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('settings.title')}
             onPress={() => router.push('/settings')}
             className="mr-2 h-12 w-12 items-center justify-center rounded-full active:bg-brand-soft"
           >
-            <Ionicons name="settings-outline" size={26} color={palette.brandInk} />
-          </Pressable>
+              <Ionicons name="settings-outline" size={26} color={palette.brandInk} />
+            </Pressable>
+          </View>
         ),
         tabBarActiveTintColor: palette.brandInk,
         tabBarInactiveTintColor: palette.muted,

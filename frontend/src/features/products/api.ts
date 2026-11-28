@@ -1,5 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { submit, useOutbox } from '@/features/offline/outbox';
+import { pendingStock } from '@/features/offline/overlay';
+import { uuid } from '@/features/sales/cart';
 import { type Centavos, dbCentavos, formatPHP, fromCentavos } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import { queryClient } from '@/stores/session';
@@ -49,8 +52,18 @@ export function priceLine(p: Product) {
   return p.packPrice !== null ? `${piece} · ${formatPHP(p.packPrice)} / ${p.packName}` : piece;
 }
 
-/** Active and pending products of the store (archived ones are hidden). */
+/** Active and pending products of the store (archived ones are hidden). Stock includes sales
+ * and stock-ins still waiting in the outbox. */
 export function useProducts() {
+  const query = useServerProducts();
+  const items = useOutbox((s) => s.items);
+  if (!query.data || !items.length) return query;
+  const packs = new Map(query.data.map((p) => [p.id, p.packSize]));
+  const pending = pendingStock(items, (id) => packs.get(id) ?? null);
+  return { ...query, data: query.data.map((p) => ({ ...p, stockQty: p.stockQty + (pending.get(p.id) ?? 0) })) };
+}
+
+function useServerProducts() {
   return useQuery({
     queryKey: ['products'],
     queryFn: async (): Promise<Product[]> => {
@@ -135,32 +148,38 @@ export async function saveProduct(storeId: string, input: ProductInput, id?: str
 }
 
 /** qty in stock units; totalCost is what the receipt says for the whole delivery. */
+/** null: offline, waiting in the outbox. */
 export async function recordStockIn(productId: string, qty: number, totalCost: Centavos, supplier: string) {
-  const { data, error } = await supabase.rpc('record_stock_in', {
-    p_product_id: productId,
-    p_qty: qty,
-    p_total_cost: fromCentavos(totalCost),
-    p_supplier: supplier || null,
-  });
-  if (error) throw error;
+  const sent = await submit(
+    'stock_in',
+    {
+      p_product_id: productId,
+      p_qty: qty,
+      p_total_cost: fromCentavos(totalCost),
+      p_supplier: supplier || null,
+      p_client_id: uuid(),
+    },
+    { amount: totalCost },
+  );
+  if (!sent) return null;
   await Promise.all(
     ['products', 'product-costs'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   );
-  return (data as { stock_qty: number }[])[0].stock_qty;
+  return (sent.data as { stock_qty: number }[])[0].stock_qty;
 }
 
 export type AdjustReason = 'sira' | 'expired' | 'nawala' | 'recount';
 
 /** Bantay: waits for the owner. Owner: applied at once (a loss becomes an expense). */
 export async function requestAdjustment(productId: string, qtyChange: number, reason: AdjustReason, note: string) {
-  const { error } = await supabase.rpc('request_adjustment', {
+  const sent = await submit('adjust', {
     p_product_id: productId,
     p_qty_change: qtyChange,
     p_reason: reason,
     p_note: note || null,
+    p_client_id: uuid(),
   });
-  if (error) throw error;
-  await refreshAfterAdjustment();
+  if (sent) await refreshAfterAdjustment();
 }
 
 export async function decideAdjustment(id: string, approve: boolean) {

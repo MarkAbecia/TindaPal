@@ -12,8 +12,10 @@ import { addDays, manilaDate } from '@/lib/dates';
 import { currentLanguage } from '@/lib/i18n';
 import { formatPHP } from '@/lib/money';
 import { palette } from '@/lib/theme';
+import { needsInternet } from '@/features/offline/ui';
+import { useReviewTxns } from '@/features/wallets/api';
 
-export default function Ulat() {
+function Ulat() {
   // UI only: report data itself is admin-only in the database functions
   if (useProfile().data?.role !== 'admin') return <Redirect href="/" />;
   return <DailyReport />;
@@ -25,7 +27,11 @@ function DailyReport() {
   const [day, setDay] = useState(today);
   const summary = useDailySummary(day);
   const top = useTopProducts(day);
-  const pending = (useSales({ requestedOnly: true }).data?.length ?? 0) + (usePendingAdjustments().data?.length ?? 0);
+  const pending =
+    (useSales({ requestedOnly: true }).data?.length ?? 0) +
+    (usePendingAdjustments().data?.length ?? 0) +
+    (useSales({ review: true }).data?.length ?? 0) +
+    (useReviewTxns().data?.length ?? 0);
   // noon UTC of a Manila calendar day is that same day in UTC: format it as UTC
   const label =
     day === today
@@ -180,3 +186,5 @@ function DayButton({
     </Pressable>
   );
 }
+
+export default needsInternet(Ulat);

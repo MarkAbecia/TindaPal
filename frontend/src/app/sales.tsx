@@ -6,9 +6,10 @@ import { Button, ErrorText, Text } from '@/components/ui';
 import { useTodaySales } from '@/features/sales/api';
 import { SaleRow } from '@/features/sales/SaleRow';
 import { palette } from '@/lib/theme';
+import { needsInternet } from '@/features/offline/ui';
 
 /** Today's sales. A mistake is fixed by voiding (the owner) and ringing it up again. */
-export default function Sales() {
+function Sales() {
   const { t } = useTranslation();
   const sales = useTodaySales();
   const [open, setOpen] = useState<string | null>(null);
@@ -35,3 +36,5 @@ export default function Sales() {
     />
   );
 }
+
+export default needsInternet(Sales);

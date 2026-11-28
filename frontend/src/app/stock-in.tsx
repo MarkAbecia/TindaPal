@@ -37,7 +37,7 @@ export default function StockIn() {
       product={product}
       onChange={() => setProductId(null)}
       onSaved={(stock) => {
-        setSaved(t('stock.saved', { count: stock, unit: product.unit }));
+        setSaved(stock === null ? t('sync.savedOffline') : t('stock.saved', { count: stock, unit: product.unit }));
         setProductId(null);
       }}
     />
@@ -113,7 +113,7 @@ function DeliveryForm({
 }: {
   product: Product;
   onChange: () => void;
-  onSaved: (stock: number) => void;
+  onSaved: (stock: number | null) => void; // null: saved on the phone, sent later
 }) {
   const { t } = useTranslation();
   const [by, setBy] = useState<'unit' | 'pack'>('unit');

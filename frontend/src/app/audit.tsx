@@ -8,6 +8,7 @@ import { useAuditLog } from '@/features/audit/api';
 import { addDays, manilaDate } from '@/lib/dates';
 import { currentLanguage } from '@/lib/i18n';
 import { palette } from '@/lib/theme';
+import { needsInternet } from '@/features/offline/ui';
 
 const ENTITIES = [
   'all', 'sales', 'products', 'stock_adjustments', 'expenses', 'utang_payments', 'customers',
@@ -15,7 +16,7 @@ const ENTITIES = [
 ] as const;
 
 /** Owner only (RLS): who changed what, one Manila day at a time. */
-export default function Audit() {
+function Audit() {
   const { t } = useTranslation();
   const today = manilaDate();
   const [day, setDay] = useState(today);
@@ -90,3 +91,5 @@ function DayButton({
     </Pressable>
   );
 }
+
+export default needsInternet(Audit);

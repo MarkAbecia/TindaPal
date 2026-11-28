@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 
 import { refresh } from '@/features/sales/api';
 import { uuid } from '@/features/sales/cart';
+import { submit, useOutbox } from '@/features/offline/outbox';
+import { pendingWallets } from '@/features/offline/overlay';
 import { manilaDate } from '@/lib/dates';
 import { type Centavos, dbCentavos, fromCentavos } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
@@ -35,7 +37,17 @@ export type WalletTxn = {
 
 const WALLET_KEYS = ['wallets', 'wallet-txns'];
 
+/** Balances from the server, plus cash-ins and cash-outs still waiting in the outbox. */
 export function useWallets() {
+  const query = useServerWallets();
+  const items = useOutbox((s) => s.items);
+  if (!query.data || !items.length) return query;
+  const reserve = query.data.find((w) => w.isActive && w.type === 'cash_reserve')?.id ?? null;
+  const pending = pendingWallets(items, reserve);
+  return { ...query, data: query.data.map((w) => ({ ...w, balance: w.balance + (pending.get(w.id) ?? 0) })) };
+}
+
+function useServerWallets() {
   return useQuery({
     queryKey: ['wallets'],
     queryFn: async (): Promise<Wallet[]> => {
@@ -114,6 +126,30 @@ export function useLoadCosts(enabled: boolean) {
 }
 
 /** Today's service transactions (no cost or profit: the bantay sees these). */
+export type ReviewTxn = { id: string; wallet: string; type: string; amount: Centavos; at: string };
+
+/** Owner: cash-ins and cash-outs recorded offline past a wallet's balance. */
+export function useReviewTxns() {
+  return useQuery({
+    queryKey: ['approvals', 'review-txns'],
+    queryFn: async (): Promise<ReviewTxn[]> => {
+      const { data, error } = await supabase
+        .from('wallet_transactions')
+        .select('id, type, amount, created_at, wallets!wallet_transactions_wallet_id_store_id_fkey(name)')
+        .eq('needs_review', true)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data.map((x) => ({
+        id: x.id,
+        wallet: (x.wallets as unknown as { name: string }).name,
+        type: x.type,
+        amount: dbCentavos(x.amount),
+        at: x.created_at,
+      }));
+    },
+  });
+}
+
 export function useTodayWalletTxns() {
   const day = manilaDate();
   return useQuery({
@@ -153,20 +189,24 @@ export async function recordWalletTxn(input: {
   note?: string;
   fromDrawer?: boolean;
 }) {
-  const { data, error } = await supabase.rpc('record_wallet_txn', {
-    p_client_id: input.clientId,
-    p_type: input.type,
-    p_wallet_id: input.walletId,
-    p_amount: input.amount == null ? null : fromCentavos(input.amount),
-    p_load_product_id: input.loadProductId ?? null,
-    p_ref_last_digits: input.ref ?? null,
-    p_customer_last4: input.customerLast4 ?? null,
-    p_note: input.note || null,
-    p_from_drawer: input.fromDrawer ?? true,
-  });
-  if (error) throw error;
+  const sent = await submit(
+    'wallet',
+    {
+      p_client_id: input.clientId,
+      p_type: input.type,
+      p_wallet_id: input.walletId,
+      p_amount: input.amount == null ? null : fromCentavos(input.amount),
+      p_load_product_id: input.loadProductId ?? null,
+      p_ref_last_digits: input.ref ?? null,
+      p_customer_last4: input.customerLast4 ?? null,
+      p_note: input.note || null,
+      p_from_drawer: input.fromDrawer ?? true,
+    },
+    { amount: input.amount ?? null },
+  );
+  if (!sent) return null; // offline: waits in the outbox
   await refresh(...WALLET_KEYS);
-  const row = (data as { fee: number; balance: number }[])[0];
+  const row = (sent.data as { fee: number; balance: number }[])[0];
   return { fee: dbCentavos(row.fee), balance: dbCentavos(row.balance) };
 }
 

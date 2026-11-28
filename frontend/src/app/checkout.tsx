@@ -89,6 +89,7 @@ export default function Checkout() {
         payment === 'cash' ? paid : null,
         payment === 'utang' ? customerId : null,
         walletId,
+        total,
       );
       setDone(result.change);
       clear(); // new client id: the next sale is a new sale

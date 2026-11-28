@@ -22,7 +22,7 @@ AppState.addEventListener('change', (state) => {
 });
 
 // error keys raised by the database functions (sales_functions, money_control_functions, wallets, closing migrations)
-const DB_ERRORS = ['insufficient_stock', 'amount_too_low', 'product_unavailable', 'not_sold_by_pack',
+const DB_ERRORS = ['stale_offline', 'insufficient_stock', 'amount_too_low', 'product_unavailable', 'not_sold_by_pack',
   'invalid_qty', 'invalid_amount', 'invalid_cart', 'admin_only', 'customer_required', 'customer_unavailable',
   'payment_exceeds_balance', 'invalid_payment', 'sale_unavailable', 'utang_already_paid', 'adjustment_unavailable',
   'wallet_required', 'wallet_unavailable', 'wallet_insufficient', 'reserve_insufficient', 'reserve_unavailable',

@@ -5,11 +5,12 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { Badge, Button, ErrorText, Field, Text } from '@/components/ui';
 import { addEncoder, type Member, resetPin, revokeDevice, setActive, useDevices, useTeam } from '@/features/team/api';
 import { currentLanguage } from '@/lib/i18n';
+import { needsInternet } from '@/features/offline/ui';
 
 const PIN = /^[0-9]{4,6}$/;
 
 /** Owner only (the backend refuses anyone else): bantays, their PINs, and the store phones. */
-export default function Users() {
+function Users() {
   const { t } = useTranslation();
   const team = useTeam().data ?? [];
   const devices = useDevices().data ?? [];
@@ -180,3 +181,5 @@ function useRun() {
   };
   return { busy, error, run };
 }
+
+export default needsInternet(Users);

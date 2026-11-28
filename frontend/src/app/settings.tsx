@@ -8,6 +8,7 @@ import { LanguageToggle } from '@/components/LanguageToggle';
 import { Button, ErrorText, Text } from '@/components/ui';
 import { registerStorePhone, useDeviceToken } from '@/features/auth/api';
 import { forgetDeviceToken } from '@/features/auth/device';
+import { useCanSignOut } from '@/features/offline/ui';
 import { saveLanguage, useProfile } from '@/features/profile/api';
 import { supabase } from '@/lib/supabase';
 
@@ -30,6 +31,7 @@ export default function Settings() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const isAdmin = profile?.role === 'admin';
+  const canSignOut = useCanSignOut();
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -108,8 +110,10 @@ export default function Settings() {
           label={t(isAdmin ? 'common.signOut' : 'common.switchUser')}
           variant="secondary"
           icon="log-out-outline"
+          disabled={!canSignOut}
           onPress={() => supabase.auth.signOut()}
         />
+        {!canSignOut && <Text className="text-sm text-muted">{t('sync.signOutBlocked')}</Text>}
       </Section>
 
       {error && <ErrorText>{t('common.error')}</ErrorText>}
