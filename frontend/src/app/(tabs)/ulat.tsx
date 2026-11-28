@@ -70,7 +70,7 @@ function DailyReport() {
           <ErrorText>{t('common.error')}</ErrorText>
           <Button label={t('common.retry')} onPress={() => summary.refetch()} />
         </>
-      ) : summary.data.salesCount === 0 && summary.data.expenses === 0 ? (
+      ) : summary.data.salesCount === 0 && summary.data.expenses === 0 && summary.data.services === 0 ? (
         <Text className="mt-6 text-center text-lg text-muted">{t('reports.noSales')}</Text>
       ) : (
         <>
@@ -93,6 +93,7 @@ function DailyReport() {
               {t('reports.margin')} {summary.data.marginPct ?? 0}% ·{' '}
               {t('reports.salesCount', { count: summary.data.salesCount })}
             </Text>
+            <Row label={t('reports.services')} value={`+ ${formatPHP(summary.data.services)}`} />
             <Row label={t('reports.expenses')} value={`− ${formatPHP(summary.data.expenses)}`} />
             <View className="h-px bg-line" />
             <View className="flex-row items-baseline justify-between">

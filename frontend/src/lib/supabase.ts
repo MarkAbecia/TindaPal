@@ -21,10 +21,12 @@ AppState.addEventListener('change', (state) => {
   else supabase.auth.stopAutoRefresh();
 });
 
-// error keys raised by the database functions (sales_functions + money_control_functions migrations)
+// error keys raised by the database functions (sales_functions, money_control_functions, wallets migrations)
 const DB_ERRORS = ['insufficient_stock', 'amount_too_low', 'product_unavailable', 'not_sold_by_pack',
   'invalid_qty', 'invalid_amount', 'invalid_cart', 'admin_only', 'customer_required', 'customer_unavailable',
-  'payment_exceeds_balance', 'invalid_payment', 'sale_unavailable', 'utang_already_paid', 'adjustment_unavailable'];
+  'payment_exceeds_balance', 'invalid_payment', 'sale_unavailable', 'utang_already_paid', 'adjustment_unavailable',
+  'wallet_required', 'wallet_unavailable', 'wallet_insufficient', 'reserve_insufficient', 'reserve_unavailable',
+  'no_fee_rule', 'wrong_wallet', 'load_unavailable', 'note_required', 'txn_unavailable', 'void_the_sale', 'invalid_txn'];
 
 /** i18n key for a Supabase error: the function's own key, a duplicate, or the generic message. */
 export function dbErrorKey(error: unknown): string {

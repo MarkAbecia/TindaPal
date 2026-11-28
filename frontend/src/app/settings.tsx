@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
@@ -70,6 +71,18 @@ export default function Settings() {
                 onPress={() => run(() => registerStorePhone(t('settings.deviceName')))}
               />
             ))}
+        </Section>
+      )}
+
+      {isAdmin && (
+        <Section title={t('settings.services')}>
+          <Button variant="secondary" icon="wallet-outline" label={t('wallets.title')} onPress={() => router.push('/wallets')} />
+          <Button
+            variant="secondary"
+            icon="phone-portrait-outline"
+            label={t('wallets.loadCatalog')}
+            onPress={() => router.push('/load-catalog')}
+          />
         </Section>
       )}
 

@@ -10,7 +10,7 @@ import type { CartLine } from './cart';
 export type Payment = 'cash' | 'gcash' | 'maya' | 'utang';
 
 // every screen that shows money or stock: refetch after anything moves it
-const MONEY_KEYS = ['products', 'today-sales-count', 'today-sales', 'daily-summary', 'top-products', 'approvals'];
+const MONEY_KEYS = ['products', 'today-sales-count', 'today-sales', 'daily-summary', 'top-products', 'approvals', 'wallets', 'wallet-txns'];
 
 export const refresh = (...keys: string[]) =>
   Promise.all([...MONEY_KEYS, ...keys].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
@@ -22,6 +22,7 @@ export async function recordSale(
   lines: CartLine[],
   paid: Centavos | null,
   customerId: string | null = null,
+  walletId: string | null = null,
 ) {
   const { data, error } = await supabase.rpc('record_sale', {
     p_client_id: clientId,
@@ -29,6 +30,7 @@ export async function recordSale(
     p_items: lines.map((l) => ({ product_id: l.productId, qty: l.qty, as: l.as })),
     p_amount_paid: paid === null ? null : fromCentavos(paid),
     p_customer_id: customerId,
+    p_wallet_id: walletId,
   });
   if (error) throw error;
   await refresh('customers', 'customer-history');
@@ -117,6 +119,7 @@ export type DailySummary = {
   profit: Centavos;
   marginPct: number | null;
   byPayment: Record<Payment, Centavos>;
+  services: Centavos;
   expenses: Centavos;
   netProfit: Centavos;
 };
@@ -137,6 +140,7 @@ export function useDailySummary(day: string) {
         profit: c('profit'),
         marginPct: r.margin_pct,
         byPayment: { cash: c('cash'), gcash: c('gcash'), maya: c('maya'), utang: c('utang') },
+        services: c('services'),
         expenses: c('expenses'),
         netProfit: c('net_profit'),
       };

@@ -67,11 +67,17 @@ export async function setCreditLimit(id: string, limit: Centavos | null) {
   await refresh('customers');
 }
 
-export async function recordPayment(customerId: string, amount: Centavos, method: Exclude<Payment, 'utang'>) {
+export async function recordPayment(
+  customerId: string,
+  amount: Centavos,
+  method: Exclude<Payment, 'utang'>,
+  walletId: string | null = null,
+) {
   const { error } = await supabase.rpc('record_utang_payment', {
     p_customer_id: customerId,
     p_amount: fromCentavos(amount),
     p_payment: method,
+    p_wallet_id: walletId,
   });
   if (error) throw error;
   await refresh('customers', 'customer-history');

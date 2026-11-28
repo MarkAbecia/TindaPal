@@ -42,7 +42,7 @@ export function sukli(paid: Centavos | null, total: Centavos): Centavos | null {
 }
 
 // shortcut: Math.random v4 UUID; it is only an idempotency key, not a secret. Use expo-crypto if one is ever needed.
-const uuid = () =>
+export const uuid = () =>
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
     return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);

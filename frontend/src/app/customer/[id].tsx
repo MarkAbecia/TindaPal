@@ -7,6 +7,8 @@ import { Badge, Button, Chip, ErrorText, Field, Text } from '@/components/ui';
 import { useProfile } from '@/features/profile/api';
 import { recordPayment, setCreditLimit, useCustomerHistory, useCustomers } from '@/features/utang/api';
 import { daysOld, overLimit } from '@/features/utang/logic';
+import { useWallets } from '@/features/wallets/api';
+import { WalletPicker } from '@/features/wallets/WalletCard';
 import { currentLanguage } from '@/lib/i18n';
 import { formatPHP, fromCentavos, parsePesos } from '@/lib/money';
 import { dbErrorKey } from '@/lib/supabase';
@@ -26,11 +28,15 @@ export default function CustomerScreen() {
   const [limit, setLimit] = useState<string | null>(null); // null = not editing
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const allWallets = useWallets().data ?? [];
+  const [walletPick, setWalletPick] = useState<string | null>(null);
 
   if (customers.isPending) return <ActivityIndicator className="mt-8" color={palette.brand} />;
   if (!customer) return <ErrorText>{t('errors.customer_unavailable')}</ErrorText>;
 
   const value = amount.trim() ? parsePesos(amount) : null;
+  const payWallets = allWallets.filter((w) => w.isActive && w.type === method);
+  const walletId = payWallets.length > 1 && payWallets.some((w) => w.id === walletPick) ? walletPick : null;
   const days = daysOld(customer.oldestUnpaidAt);
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -46,7 +52,7 @@ export default function CustomerScreen() {
     }
   };
   const pay = async () => {
-    if (value && (await run(() => recordPayment(customer.id, value, method)))) setAmount('');
+    if (value && (await run(() => recordPayment(customer.id, value, method, walletId)))) setAmount('');
   };
   const saveLimit = async () => {
     const next = limit?.trim() ? parsePesos(limit) : null;
@@ -103,6 +109,7 @@ export default function CustomerScreen() {
                 <Chip key={m} label={t(`sales.${m}`)} selected={method === m} onPress={() => setMethod(m)} />
               ))}
             </View>
+            <WalletPicker wallets={payWallets} selected={walletId} onSelect={setWalletPick} />
             {value !== null && value > customer.balance && (
               <ErrorText>{t('errors.payment_exceeds_balance')}</ErrorText>
             )}
@@ -111,7 +118,7 @@ export default function CustomerScreen() {
               label={t('utang.recordPayment')}
               onPress={pay}
               busy={busy}
-              disabled={!value || value > customer.balance}
+              disabled={!value || value > customer.balance || (payWallets.length > 1 && !walletId)}
             />
             <Button variant="secondary" icon="share-outline" label={t('utang.remind')} onPress={remind} />
           </View>

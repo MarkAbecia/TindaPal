@@ -11,6 +11,8 @@ import { canSellPack, cartTotal, lineTotal, sukli, useCart } from '@/features/sa
 import { useCustomers } from '@/features/utang/api';
 import { CustomerForm } from '@/features/utang/CustomerForm';
 import { overLimit } from '@/features/utang/logic';
+import { useWallets } from '@/features/wallets/api';
+import { WalletPicker } from '@/features/wallets/WalletCard';
 import { type Centavos, formatPHP, fromCentavos, parsePesos } from '@/lib/money';
 import { dbErrorKey, dbErrorName } from '@/lib/supabase';
 import { palette } from '@/lib/theme';
@@ -32,6 +34,8 @@ export default function Checkout() {
   const [customerId, setCustomerId] = useState<string | null>(null);
   const [customerQuery, setCustomerQuery] = useState('');
   const [addingCustomer, setAddingCustomer] = useState(false);
+  const allWallets = useWallets().data ?? [];
+  const [walletPick, setWalletPick] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Centavos | null>(null);
 
@@ -69,7 +73,10 @@ export default function Checkout() {
   const customer = customers.data?.find((c) => c.id === customerId);
   const q = customerQuery.trim().toLowerCase();
   const matches = (customers.data ?? []).filter((c) => c.name.toLowerCase().includes(q)).slice(0, 6);
-  const ready = payment === 'utang' ? !!customer : change !== null;
+  // two wallets of the same kind: say which one the money went to (one: the database picks it)
+  const payWallets = allWallets.filter((w) => w.isActive && w.type === payment);
+  const walletId = payWallets.length > 1 && payWallets.some((w) => w.id === walletPick) ? walletPick : null;
+  const ready = payment === 'utang' ? !!customer : change !== null && (payWallets.length < 2 || !!walletId);
 
   const finish = async () => {
     setFailure(null);
@@ -81,6 +88,7 @@ export default function Checkout() {
         lines,
         payment === 'cash' ? paid : null,
         payment === 'utang' ? customerId : null,
+        walletId,
       );
       setDone(result.change);
       clear(); // new client id: the next sale is a new sale
@@ -159,6 +167,15 @@ export default function Checkout() {
             ))}
           </View>
         </View>
+
+        {payWallets.length > 1 && (
+          <View className="gap-2">
+            <Text weight="semibold" className="text-base">
+              {t('wallets.pickWallet')}
+            </Text>
+            <WalletPicker wallets={payWallets} selected={walletId} onSelect={setWalletPick} />
+          </View>
+        )}
 
         {payment === 'utang' &&
           (addingCustomer ? (
