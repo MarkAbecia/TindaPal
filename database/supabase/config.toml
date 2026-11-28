@@ -89,7 +89,7 @@ allowed_cidrs_v6 = ["::/0"]
 # [db.ssl_enforcement]
 # enabled = true
 
-# Phase 1 runs on an 8 GB laptop: only db, auth, rest and the gateway. Re-enable storage in Phase 4 (photos).
+# Phase 1 runs on an 8 GB laptop: only db, auth, rest, storage (Phase 4B) and the gateway.
 [realtime]
 enabled = false
 # Bind realtime via either IPv4 or IPv6. (default: IPv4)
@@ -119,9 +119,10 @@ port = 55324
 # sender_name = "Admin"
 
 [storage]
-enabled = false
+# Phase 4B: product photos (public) and gastos receipts (private); buckets come from a migration.
+enabled = true
 # The maximum file size allowed (e.g. "5MB", "500KB").
-file_size_limit = "50MiB"
+file_size_limit = "2MiB"
 
 # Uncomment to configure local storage buckets
 # [storage.buckets.images]
