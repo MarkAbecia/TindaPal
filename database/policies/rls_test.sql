@@ -68,8 +68,9 @@ select ok((select count(*) from public.audit_logs) > 0, 'admin reads own store''
 select is((select count(*)::int from public.audit_logs
            where store_id <> 'aaaaaaaa-5555-4000-8000-000000000000'), 0,
           'admin sees no other store''s audit log');
+-- (by name: now() is the same for every row in one transaction, so "latest" would tie)
 select is((select user_id from public.audit_logs where entity = 'categories' and action = 'insert'
-           order by created_at desc limit 1), auth.uid(), 'audit log records who made the change');
+           and after ->> 'name' = 'Bigas'), auth.uid(), 'audit log records who made the change');
 
 -- ---------------------------------------------------------------- as owner
 reset role;
