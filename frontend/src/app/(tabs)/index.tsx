@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,10 +7,13 @@ import { ActivityIndicator, FlatList, Pressable, TextInput, View } from 'react-n
 
 import { Button, ChipRow, ErrorText, Text } from '@/components/ui';
 import { stockLevel, useCategories, useProducts } from '@/features/products/api';
+import { findByBarcode } from '@/features/products/form';
+import { ScanButton } from '@/features/products/Scanner';
 import { StockBadge } from '@/features/products/StockBadge';
 import { useTodaySalesCount } from '@/features/sales/api';
 import { canSellPack, cartTotal, itemCount, useCart } from '@/features/sales/cart';
 import { formatPHP } from '@/lib/money';
+import { productPhotoUrl } from '@/lib/photos';
 import { palette } from '@/lib/theme';
 
 export default function Benta() {
@@ -21,6 +25,7 @@ export default function Benta() {
   const add = useCart((s) => s.add);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
+  const [scan, setScan] = useState<{ kind: 'added' | 'pending' | 'unknown'; name?: string; code: string } | null>(null);
 
   const sellable = (products.data ?? []).filter((p) => p.status === 'active');
   const byId = new Map(sellable.map((p) => [p.id, p]));
@@ -31,17 +36,59 @@ export default function Benta() {
   const inCart = (id: string) => lines.filter((l) => l.productId === id).reduce((n, l) => n + l.qty, 0);
   const total = cartTotal(lines, byId);
 
+  // a known, priced product goes straight into the cart; anything else says why
+  const onScan = (code: string) => {
+    const p = findByBarcode(products.data ?? [], code);
+    if (p?.status === 'active') add(p.id);
+    setScan({ kind: !p ? 'unknown' : p.status === 'active' ? 'added' : 'pending', name: p?.name, code });
+  };
+
   return (
     <View className="flex-1 bg-canvas">
       <View className="gap-2 px-4 pt-3 pb-2">
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('sales.searchProducts')}
-          accessibilityLabel={t('sales.searchProducts')}
-          placeholderTextColor={palette.muted}
-          className="min-h-[48px] rounded-2xl border-2 border-line bg-card px-4 font-body text-lg text-fg"
-        />
+        <View className="flex-row gap-2">
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('sales.searchProducts')}
+            accessibilityLabel={t('sales.searchProducts')}
+            placeholderTextColor={palette.muted}
+            className="min-h-[56px] flex-1 rounded-2xl border-2 border-line bg-card px-4 font-body text-lg text-fg"
+          />
+          <ScanButton onCode={onScan} />
+        </View>
+        {scan && (
+          <View
+            className={`flex-row items-center gap-2 rounded-2xl p-3 ${scan.kind === 'added' ? 'bg-brand-soft' : 'bg-surface'}`}
+          >
+            <Text weight="semibold" className="shrink text-base">
+              {t(`scan.${scan.kind}`, { name: scan.name, code: scan.code })}
+            </Text>
+            <View className="flex-1" />
+            {scan.kind === 'unknown' && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setScan(null);
+                  router.push(`/product/new?barcode=${encodeURIComponent(scan.code)}`);
+                }}
+                className="min-h-[48px] justify-center px-2"
+              >
+                <Text weight="bold" className="text-base text-brand-ink">
+                  {t('scan.addNew')}
+                </Text>
+              </Pressable>
+            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
+              onPress={() => setScan(null)}
+              className="h-12 w-12 items-center justify-center"
+            >
+              <Ionicons name="close" size={22} color={palette.muted} />
+            </Pressable>
+          </View>
+        )}
         <ChipRow
           selected={category}
           onSelect={setCategory}
@@ -99,7 +146,14 @@ export default function Benta() {
                   className="min-h-[96px] gap-1 p-3 active:bg-brand-soft"
                 >
                   <View className="flex-row items-start justify-between gap-1">
-                    <Text weight="semibold" numberOfLines={2} className="shrink text-base">
+                    {p.photoPath && (
+                      <Image
+                        source={{ uri: productPhotoUrl(p.photoPath) }}
+                        style={{ width: 40, height: 40, borderRadius: 8 }}
+                        contentFit="cover"
+                      />
+                    )}
+                    <Text weight="semibold" numberOfLines={2} className="flex-1 shrink text-base">
                       {p.name}
                     </Text>
                     {n > 0 && (

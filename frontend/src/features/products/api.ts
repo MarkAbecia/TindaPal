@@ -21,6 +21,8 @@ export type Product = {
   stockQty: number;
   lowStockAt: number;
   status: ProductStatus;
+  barcode: string | null;
+  photoPath: string | null; // in the public product-photos bucket
 };
 
 export type Category = { id: string; name: string };
@@ -37,6 +39,8 @@ type Row = {
   stock_qty: number;
   low_stock_at: number;
   status: ProductStatus;
+  barcode: string | null;
+  photo_path: string | null;
 };
 
 const centavosOrNull = (v: number | null) => (v === null ? null : dbCentavos(v));
@@ -69,7 +73,7 @@ function useServerProducts() {
     queryFn: async (): Promise<Product[]> => {
       const { data, error } = await supabase
         .from('products')
-        .select('id, category_id, name, unit, pack_name, pack_size, price, pack_price, stock_qty, low_stock_at, status')
+        .select('id, category_id, name, unit, pack_name, pack_size, price, pack_price, stock_qty, low_stock_at, status, barcode, photo_path')
         .neq('status', 'archived')
         .order('name');
       if (error) throw error;
@@ -85,6 +89,8 @@ function useServerProducts() {
         stockQty: r.stock_qty,
         lowStockAt: r.low_stock_at,
         status: r.status,
+        barcode: r.barcode,
+        photoPath: r.photo_path,
       }));
     },
   });
@@ -125,6 +131,8 @@ export type ProductInput = {
   packPrice: Centavos | null;
   lowStockAt: number;
   status: ProductStatus;
+  barcode: string | null;
+  photoPath?: string | null; // undefined: leave the photo as it is
 };
 
 /** Insert (no id) or update. RLS decides what a role may write: encoders only insert pending rows. */
@@ -139,6 +147,8 @@ export async function saveProduct(storeId: string, input: ProductInput, id?: str
     pack_price: dbOrNull(input.packPrice),
     low_stock_at: input.lowStockAt,
     status: input.status,
+    barcode: input.barcode,
+    ...(input.photoPath !== undefined ? { photo_path: input.photoPath } : {}),
   };
   const { error } = id
     ? await supabase.from('products').update(row).eq('id', id)

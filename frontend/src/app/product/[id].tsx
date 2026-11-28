@@ -5,6 +5,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 
+import { PhotoField } from '@/components/PhotoField';
 import { Button, Chip, ChipRow, ErrorText, Field, Text } from '@/components/ui';
 import {
   type Category,
@@ -15,18 +16,21 @@ import {
   useCosts,
   useProducts,
 } from '@/features/products/api';
+import { ScanButton } from '@/features/products/Scanner';
 import { fromProduct, money, type ProductForm, productSchema, toInput, unitProfit } from '@/features/products/form';
 import { useProfile } from '@/features/profile/api';
 import { type Centavos, formatPHP } from '@/lib/money';
+import { productPhotoUrl, removePhoto } from '@/lib/photos';
 import { dbErrorKey } from '@/lib/supabase';
 import { palette } from '@/lib/theme';
 import { needsInternet } from '@/features/offline/ui';
 
-type TextName = 'name' | 'unit' | 'price' | 'packName' | 'packSize' | 'packPrice' | 'lowStockAt';
+type TextName = 'name' | 'barcode' | 'unit' | 'price' | 'packName' | 'packSize' | 'packPrice' | 'lowStockAt';
 
 function ProductScreen() {
   const { t } = useTranslation();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // barcode: a scanned code nobody has yet (Benta / Paninda send it here)
+  const { id, barcode } = useLocalSearchParams<{ id: string; barcode?: string }>();
   const isNew = id === 'new';
   const profile = useProfile().data;
   const isAdmin = profile?.role === 'admin';
@@ -50,6 +54,7 @@ function ProductScreen() {
       <Stack.Screen options={{ title: t(isNew ? 'products.new' : 'products.edit') }} />
       <ProductEditor
         product={product}
+        barcode={barcode}
         isAdmin={isAdmin}
         storeId={profile.store_id}
         categories={categories.data ?? []}
@@ -61,12 +66,14 @@ function ProductScreen() {
 
 function ProductEditor({
   product,
+  barcode,
   isAdmin,
   storeId,
   categories,
   cost,
 }: {
   product?: Product;
+  barcode?: string;
   isAdmin: boolean;
   storeId: string;
   categories: Category[];
@@ -74,9 +81,11 @@ function ProductEditor({
 }) {
   const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
-  const { control, handleSubmit, formState } = useForm<ProductForm>({
+  // undefined: photo unchanged; a bantay adds one only to the product they are suggesting
+  const [photoPath, setPhotoPath] = useState<string | null | undefined>(undefined);
+  const { control, handleSubmit, formState, setValue } = useForm<ProductForm>({
     resolver: zodResolver(productSchema(isAdmin)),
-    defaultValues: fromProduct(product),
+    defaultValues: fromProduct(product, barcode),
   });
   const [unitValue, hasPack, price, packName, packSizeValue, packPrice] = useWatch({
     control,
@@ -88,11 +97,13 @@ function ProductEditor({
     handleSubmit(async (values) => {
       setError(null);
       try {
-        await saveProduct(storeId, toInput(values, isAdmin, status), product?.id);
+        await saveProduct(storeId, { ...toInput(values, isAdmin, status), photoPath }, product?.id);
+        if (photoPath !== undefined && product?.photoPath) void removePhoto('product-photos', product.photoPath);
         if (router.canGoBack()) router.back();
         else router.replace('/paninda');
       } catch (e) {
-        setError(dbErrorKey(e));
+        // the only unique column a product has besides its id
+        setError((e as { code?: string }).code === '23505' ? 'products.barcodeTaken' : dbErrorKey(e));
       }
     })();
 
@@ -123,6 +134,21 @@ function ProductEditor({
     <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerClassName="gap-5 p-4 pb-10" keyboardShouldPersistTaps="handled">
         {text('name', t('products.name'))}
+        <View className="flex-row items-end gap-2">
+          <View className="flex-1">{text('barcode', t('products.barcode'), { numeric: 'whole', hint: t('products.barcodeHint') })}</View>
+          <View className={formState.errors.barcode ? 'mb-8' : 'mb-6'}>
+            <ScanButton onCode={(code) => setValue('barcode', code, { shouldDirty: true })} />
+          </View>
+        </View>
+        {(isAdmin || !product) && (
+          <PhotoField
+            label={t('photos.product')}
+            bucket="product-photos"
+            storeId={storeId}
+            preview={product?.photoPath ? productPhotoUrl(product.photoPath) : null}
+            onChange={setPhotoPath}
+          />
+        )}
         <View className="gap-2">
           <Text weight="semibold" className="text-base">
             {t('products.category')}

@@ -16,7 +16,8 @@
     "cancel": "Kanselahin",
     "search": "Hanapin",
     "all": "Lahat",
-    "optional": "opsyonal"
+    "optional": "opsyonal",
+    "close": "Isara"
   },
   "auth": {
     "adminSignIn": "Login ng may-ari",
@@ -112,7 +113,11 @@
     "badAmount": "Maglagay ng halaga gaya ng 12.50.",
     "badWhole": "Buong numero lang.",
     "priceRequired": "Ilagay ang presyo.",
-    "packIncomplete": "Kailangan ng pakete ang pangalan, 2 pataas ang laman, at presyo."
+    "packIncomplete": "Kailangan ng pakete ang pangalan, 2 pataas ang laman, at presyo.",
+    "barcode": "Barcode (puwedeng wala)",
+    "barcodeHint": "I-scan o i-type ang numero sa ilalim ng mga guhit.",
+    "badBarcode": "Masyadong mahaba ang barcode.",
+    "barcodeTaken": "May ibang paninda na may ganitong barcode."
   },
   "stock": {
     "lowStock": "Paubos na",
@@ -447,5 +452,25 @@
       "customer": "Bagong suki",
       "expense": "Gastos"
     }
+  },
+  "scan": {
+    "title": "I-scan ang barcode",
+    "needCamera": "Payagan ang camera para makapag-scan. Puwede ring i-type ang numero sa ibaba.",
+    "allowCamera": "Payagan ang camera",
+    "typeIt": "O i-type ang numero ng barcode",
+    "find": "Hanapin",
+    "added": "Naidagdag: {{name}}",
+    "pending": "Wala pang presyo ang {{name}}. Itanong sa may-ari.",
+    "unknown": "Walang paninda na may barcode na {{code}}.",
+    "addNew": "Idagdag na bago"
+  },
+  "photos": {
+    "camera": "Kumuha ng litrato",
+    "library": "Mula sa gallery",
+    "remove": "Alisin ang litrato",
+    "product": "Litrato (puwedeng wala)",
+    "receipt": "Litrato ng resibo",
+    "noPermission": "Hindi pinapayagan ang app na gumamit ng camera o litrato. Payagan ito sa settings ng phone.",
+    "uploadFailed": "Hindi na-save ang litrato. Tingnan ang internet at subukan ulit."
   }
 }

@@ -1,4 +1,4 @@
-import { fromProduct, type ProductForm, productSchema, toInput, unitProfit } from './form';
+import { findByBarcode, fromProduct, type ProductForm, productSchema, toInput, unitProfit } from './form';
 
 const base: ProductForm = { ...fromProduct(), name: 'Kape', unit: 'sachet', price: '9' };
 const errors = (isAdmin: boolean, v: ProductForm) => {
@@ -27,14 +27,24 @@ describe('product form', () => {
     const input = toInput({ ...base, name: ' Kape ', price: '9.50', hasPack: true, packName: 'tie', packSize: '10', packPrice: '85' }, true, 'active');
     expect(input).toEqual({
       name: 'Kape', categoryId: null, unit: 'sachet', price: 950, packName: 'tie', packSize: 10,
-      packPrice: 8500, lowStockAt: 5, status: 'active',
+      packPrice: 8500, lowStockAt: 5, status: 'active', barcode: null,
     });
   });
 
   it('round-trips a product', () => {
     const p = { id: '1', categoryId: 'c', name: 'Kape', unit: 'sachet', packName: 'tie', packSize: 10,
-      price: 900, packPrice: 8500, stockQty: 3, lowStockAt: 20, status: 'active' as const };
-    expect(toInput(fromProduct(p), true, 'active')).toMatchObject({ price: 900, packPrice: 8500, packSize: 10, lowStockAt: 20 });
+      price: 900, packPrice: 8500, stockQty: 3, lowStockAt: 20, status: 'active' as const,
+      barcode: '4800016644207', photoPath: null };
+    expect(toInput(fromProduct(p), true, 'active')).toMatchObject({ price: 900, packPrice: 8500, packSize: 10, lowStockAt: 20,
+      barcode: '4800016644207' });
+    expect(findByBarcode([p], ' 4800016644207 ')).toBe(p);
+    expect(findByBarcode([p], '123')).toBeUndefined();
+  });
+
+  it('a scanned barcode fills a new product; a blank one is stored as none', () => {
+    expect(fromProduct(undefined, '4800016644207').barcode).toBe('4800016644207');
+    expect(toInput({ ...base, barcode: '  ' }, true, 'active').barcode).toBeNull();
+    expect(errors(true, { ...base, barcode: '9'.repeat(65) })).toEqual(['products.badBarcode']);
   });
 
   it('computes tubo and margin', () => {

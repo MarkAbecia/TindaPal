@@ -28,6 +28,23 @@ const config: ExpoConfig = {
       'expo-splash-screen',
       { backgroundColor: '#FBF6EC', image: './assets/images/splash-icon.png', imageWidth: 120 },
     ],
+    // barcodes and product/receipt photos; no microphone
+    [
+      'expo-camera',
+      {
+        cameraPermission: 'TindaPal uses the camera to scan barcodes and take product photos.',
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'TindaPal uses your photos for product pictures and receipts.',
+        cameraPermission: 'TindaPal uses the camera to take product photos and receipts.',
+        microphonePermission: false,
+      },
+    ],
   ],
   experiments: { typedRoutes: true, reactCompiler: true },
 };

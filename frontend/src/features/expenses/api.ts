@@ -15,6 +15,7 @@ export type Expense = {
   amount: Centavos;
   note: string | null;
   fromDrawer: boolean;
+  receiptPath: string | null; // private receipts bucket
 };
 
 /** Admin only (RLS). `day` is a Manila YYYY-MM-DD. */
@@ -24,7 +25,7 @@ export function useExpenses(day: string) {
     queryFn: async (): Promise<Expense[]> => {
       const { data, error } = await supabase
         .from('expenses')
-        .select('id, category, amount, note, paid_from_drawer')
+        .select('id, category, amount, note, paid_from_drawer, receipt_path')
         .eq('expense_date', day)
         .order('created_at', { ascending: false });
       if (error) throw error;
@@ -34,9 +35,17 @@ export function useExpenses(day: string) {
         amount: dbCentavos(e.amount),
         note: e.note,
         fromDrawer: e.paid_from_drawer,
+        receiptPath: e.receipt_path,
       }));
     },
   });
+}
+
+/** Owner only (RLS): attach, replace (null: remove) the photo of a gastos receipt. */
+export async function setReceipt(id: string, path: string | null) {
+  const { error } = await supabase.from('expenses').update({ receipt_path: path }).eq('id', id);
+  if (error) throw error;
+  await refresh('expenses');
 }
 
 export async function addExpense(

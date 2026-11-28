@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -5,8 +6,11 @@ import { ActivityIndicator, FlatList, Pressable, TextInput, View } from 'react-n
 
 import { Button, ChipRow, ErrorText, Text } from '@/components/ui';
 import { priceLine, stockLevel, useCategories, useProducts } from '@/features/products/api';
+import { findByBarcode } from '@/features/products/form';
+import { ScanButton } from '@/features/products/Scanner';
 import { StockBadge } from '@/features/products/StockBadge';
 import { useProfile } from '@/features/profile/api';
+import { productPhotoUrl } from '@/lib/photos';
 import { palette } from '@/lib/theme';
 
 export default function Paninda() {
@@ -16,6 +20,13 @@ export default function Paninda() {
   const categories = useCategories();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
+
+  // found: open it (owner) or record that it arrived (bantay); new: start it with the code filled in
+  const onScan = (code: string) => {
+    const p = findByBarcode(products.data ?? [], code);
+    if (!p) router.push(`/product/new?barcode=${encodeURIComponent(code)}`);
+    else router.push(isAdmin ? `/product/${p.id}` : `/stock-in?product=${p.id}`);
+  };
 
   const q = query.trim().toLowerCase();
   const shown = (products.data ?? []).filter(
@@ -43,14 +54,17 @@ export default function Paninda() {
             />
           </View>
         </View>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('common.search')}
-          accessibilityLabel={t('common.search')}
-          placeholderTextColor={palette.muted}
-          className="min-h-[48px] rounded-2xl border-2 border-line bg-card px-4 font-body text-lg text-fg"
-        />
+        <View className="flex-row gap-2">
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('common.search')}
+            accessibilityLabel={t('common.search')}
+            placeholderTextColor={palette.muted}
+            className="min-h-[56px] flex-1 rounded-2xl border-2 border-line bg-card px-4 font-body text-lg text-fg"
+          />
+          <ScanButton onCode={onScan} />
+        </View>
         <ChipRow
           selected={filter}
           onSelect={setFilter}
@@ -81,16 +95,25 @@ export default function Paninda() {
               accessibilityRole="button"
               // encoders can't edit products; for them a row means "this one arrived"
               onPress={() => router.push(isAdmin ? `/product/${p.id}` : `/stock-in?product=${p.id}`)}
-              className="min-h-[64px] gap-1 rounded-2xl border border-line bg-card px-4 py-3 active:opacity-80"
+              className="min-h-[64px] flex-row gap-3 rounded-2xl border border-line bg-card px-4 py-3 active:opacity-80"
             >
-              <View className="flex-row items-start justify-between gap-2">
-                <Text weight="semibold" className="shrink text-lg">
-                  {p.name}
-                </Text>
-                <StockBadge product={p} />
+              {p.photoPath && (
+                <Image
+                  source={{ uri: productPhotoUrl(p.photoPath) }}
+                  style={{ width: 56, height: 56, borderRadius: 12 }}
+                  contentFit="cover"
+                />
+              )}
+              <View className="flex-1 gap-1">
+                <View className="flex-row items-start justify-between gap-2">
+                  <Text weight="semibold" className="shrink text-lg">
+                    {p.name}
+                  </Text>
+                  <StockBadge product={p} />
+                </View>
+                {priceLine(p) && <Text className="text-base text-muted">{priceLine(p)}</Text>}
+                <Text className="text-base">{t('products.inStock', { count: p.stockQty, unit: p.unit })}</Text>
               </View>
-              {priceLine(p) && <Text className="text-base text-muted">{priceLine(p)}</Text>}
-              <Text className="text-base">{t('products.inStock', { count: p.stockQty, unit: p.unit })}</Text>
             </Pressable>
           )}
         />

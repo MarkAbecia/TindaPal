@@ -7,6 +7,7 @@ import type { Product, ProductInput, ProductStatus } from './api';
 /** The product form as typed (strings); messages are i18n keys. */
 export type ProductForm = {
   name: string;
+  barcode: string;
   categoryId: string | null;
   unit: string;
   price: string;
@@ -27,6 +28,7 @@ export const productSchema = (isAdmin: boolean) =>
   z
     .object({
       name: z.string().trim().min(1, 'products.nameRequired').max(100),
+      barcode: z.string().trim().max(64, 'products.badBarcode'),
       categoryId: z.string().nullable(),
       unit: z.string().trim().min(1, 'products.unitRequired').max(30),
       price: z.string(),
@@ -51,6 +53,7 @@ export function toInput(v: ProductForm, isAdmin: boolean, status: ProductStatus)
   const pack = isAdmin && v.hasPack;
   return {
     name: v.name.trim(),
+    barcode: v.barcode.trim() || null,
     categoryId: v.categoryId,
     unit: v.unit.trim(),
     price: isAdmin ? money(v.price) : null,
@@ -62,9 +65,10 @@ export function toInput(v: ProductForm, isAdmin: boolean, status: ProductStatus)
   };
 }
 
-export function fromProduct(p?: Product): ProductForm {
+export function fromProduct(p?: Product, barcode?: string): ProductForm {
   return {
     name: p?.name ?? '',
+    barcode: p?.barcode ?? barcode ?? '',
     categoryId: p?.categoryId ?? null,
     unit: p?.unit ?? 'piraso',
     price: p?.price != null ? fromCentavos(p.price) : '',
@@ -75,6 +79,9 @@ export function fromProduct(p?: Product): ProductForm {
     lowStockAt: String(p?.lowStockAt ?? 5),
   };
 }
+
+/** The product a scanned code belongs to (archived ones are not loaded). */
+export const findByBarcode = (products: Product[], code: string) => products.find((p) => p.barcode === code.trim());
 
 /** Tubo for one unit and the margin %, for display. null until a cost is known. */
 export function unitProfit(price: Centavos | null, cost: Centavos | undefined) {

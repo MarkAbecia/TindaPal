@@ -16,7 +16,8 @@
     "cancel": "Cancel",
     "search": "Search",
     "all": "All",
-    "optional": "optional"
+    "optional": "optional",
+    "close": "Close"
   },
   "auth": {
     "adminSignIn": "Owner sign in",
@@ -112,7 +113,11 @@
     "badAmount": "Enter an amount like 12.50.",
     "badWhole": "Enter a whole number.",
     "priceRequired": "Enter the price.",
-    "packIncomplete": "A pack needs a name, at least 2 per pack, and a price."
+    "packIncomplete": "A pack needs a name, at least 2 per pack, and a price.",
+    "barcode": "Barcode (optional)",
+    "barcodeHint": "Scan it or type the numbers under the lines.",
+    "badBarcode": "Barcode is too long.",
+    "barcodeTaken": "Another product already has this barcode."
   },
   "stock": {
     "lowStock": "Low stock",
@@ -447,5 +452,25 @@
       "customer": "New customer",
       "expense": "Gastos"
     }
+  },
+  "scan": {
+    "title": "Scan barcode",
+    "needCamera": "Allow the camera to scan barcodes. You can also type the number below.",
+    "allowCamera": "Allow camera",
+    "typeIt": "Or type the barcode number",
+    "find": "Find",
+    "added": "Added: {{name}}",
+    "pending": "{{name}} has no price yet. Ask the owner.",
+    "unknown": "No product with barcode {{code}}.",
+    "addNew": "Add as new"
+  },
+  "photos": {
+    "camera": "Take photo",
+    "library": "From gallery",
+    "remove": "Remove photo",
+    "product": "Photo (optional)",
+    "receipt": "Receipt photo",
+    "noPermission": "The app is not allowed to use the camera or photos. Allow it in the phone settings.",
+    "uploadFailed": "The photo was not saved. Check the internet and try again."
   }
 }
