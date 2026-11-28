@@ -168,10 +168,10 @@ export function ChipRow<K extends string>({
   );
 }
 
-// amber = paubos, red = ubos (dark red: white small text needs 4.5:1), cream = waiting
+// amber = paubos, red = ubos (ink red with canvas text: 4.5:1 in light and dark), cream = waiting
 const BADGE = {
-  low: { box: 'bg-accent', text: 'text-fg' },
-  out: { box: 'bg-danger-ink', text: 'text-white' },
+  low: { box: 'bg-accent', text: 'text-accent-on' },
+  out: { box: 'bg-danger-ink', text: 'text-canvas' },
   pending: { box: 'border border-line bg-surface', text: 'text-muted' },
 };
 

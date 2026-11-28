@@ -286,7 +286,11 @@
     "storePhoneForget": "Stop using as store phone",
     "deviceName": "Store phone",
     "services": "Services",
-    "admin": "Owner"
+    "admin": "Owner",
+    "theme": "Screen",
+    "theme_light": "Light",
+    "theme_dark": "Dark",
+    "theme_system": "Same as phone"
   },
   "errors": {
     "insufficient_stock": "Not enough stock: {{name}}.",
@@ -472,5 +476,12 @@
     "receipt": "Receipt photo",
     "noPermission": "The app is not allowed to use the camera or photos. Allow it in the phone settings.",
     "uploadFailed": "The photo was not saved. Check the internet and try again."
+  },
+  "alerts": {
+    "title": "Needs attention",
+    "lowBalance": "Low balance",
+    "left": "{{count}} {{unit}} left",
+    "more": "+{{count}} more in Paninda",
+    "channel": "Store alerts"
   }
 }

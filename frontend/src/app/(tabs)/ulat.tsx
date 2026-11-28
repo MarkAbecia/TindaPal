@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { Button, ErrorText, Text } from '@/components/ui';
+import { AlertCard } from '@/features/alerts/AlertCard';
 import { useProfile } from '@/features/profile/api';
 import { usePendingAdjustments } from '@/features/products/api';
 import { useDailySummary, useSales, useTopProducts } from '@/features/sales/api';
@@ -48,6 +49,7 @@ function DailyReport() {
       {pending > 0 && (
         <Button icon="alert-circle-outline" label={t('approvals.waiting', { count: pending })} onPress={() => router.push('/approvals')} />
       )}
+      <AlertCard />
       <View className="flex-row gap-3">
         <View className="flex-1">
           <Button variant="secondary" icon="receipt-outline" label={t('expenses.title')} onPress={() => router.push(`/expenses?day=${day}`)} />

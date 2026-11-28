@@ -5,12 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
 import { LanguageToggle } from '@/components/LanguageToggle';
-import { Button, ErrorText, Text } from '@/components/ui';
+import { Button, ChipRow, ErrorText, Text } from '@/components/ui';
 import { registerStorePhone, useDeviceToken } from '@/features/auth/api';
 import { forgetDeviceToken } from '@/features/auth/device';
+import { signOutAndForget } from '@/features/alerts/push';
 import { useCanSignOut } from '@/features/offline/ui';
 import { saveLanguage, useProfile } from '@/features/profile/api';
-import { supabase } from '@/lib/supabase';
+import { setThemeChoice, THEME_CHOICES, useThemeChoice } from '@/stores/theme';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -25,6 +26,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default function Settings() {
   const { t } = useTranslation();
+  const theme = useThemeChoice((s) => s.choice);
   const queryClient = useQueryClient();
   const profile = useProfile().data;
   const token = useDeviceToken();
@@ -54,6 +56,13 @@ export default function Settings() {
             onChange={(lang) => profile && saveLanguage(profile.id, lang).catch(() => setError(true))}
           />
         </View>
+      </Section>
+      <Section title={t('settings.theme')}>
+        <ChipRow
+          options={THEME_CHOICES.map((key) => ({ key, label: t(`settings.theme_${key}`) }))}
+          selected={theme}
+          onSelect={setThemeChoice}
+        />
       </Section>
 
       {(isAdmin || token.data) && (
@@ -111,7 +120,7 @@ export default function Settings() {
           variant="secondary"
           icon="log-out-outline"
           disabled={!canSignOut}
-          onPress={() => supabase.auth.signOut()}
+          onPress={() => signOutAndForget()}
         />
         {!canSignOut && <Text className="text-sm text-muted">{t('sync.signOutBlocked')}</Text>}
       </Section>

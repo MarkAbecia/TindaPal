@@ -12,8 +12,9 @@ import { View } from 'react-native';
 
 import { startSync } from '@/features/offline/outbox';
 import { restoreLanguage } from '@/lib/i18n';
-import { palette, themeVars } from '@/lib/theme';
+import { applyScheme, palettes, themeVars } from '@/lib/theme';
 import { persistOptions, queryClient, useSession } from '@/stores/session';
+import { restoreTheme, useScheme } from '@/stores/theme';
 
 void SplashScreen.preventAutoHideAsync();
 startSync();
@@ -29,11 +30,14 @@ export default function RootLayout() {
     Inter_600SemiBold,
     Inter_700Bold,
   });
-  const [languageReady, setLanguageReady] = useState(false);
-  const done = ready && (fontsLoaded || !!fontError) && languageReady;
+  const [prefsReady, setPrefsReady] = useState(false);
+  const done = ready && (fontsLoaded || !!fontError) && prefsReady;
+  const scheme = useScheme();
+  applyScheme(scheme); // before any child reads palette
+  const colors = palettes[scheme]; // not palette: this component isn't remounted, so it must depend on scheme
 
   useEffect(() => {
-    void restoreLanguage().finally(() => setLanguageReady(true));
+    void Promise.allSettled([restoreLanguage(), restoreTheme()]).finally(() => setPrefsReady(true));
   }, []);
 
   useEffect(() => {
@@ -44,15 +48,16 @@ export default function RootLayout() {
 
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-      <View style={[{ flex: 1 }, themeVars]}>
-        <StatusBar style="dark" />
+      {/* shortcut: remounting on a theme change resets navigation; fine for a Settings toggle */}
+      <View key={scheme} style={[{ flex: 1 }, themeVars[scheme]]}>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: palette.canvas },
-            headerStyle: { backgroundColor: palette.card },
-            headerTintColor: palette.brandInk,
-            headerTitleStyle: { fontFamily: 'Baloo2_800ExtraBold', color: palette.fg },
+            contentStyle: { backgroundColor: colors.canvas },
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.brandInk,
+            headerTitleStyle: { fontFamily: 'Baloo2_800ExtraBold', color: colors.fg },
           }}
         >
           <Stack.Protected guard={!!session}>

@@ -286,7 +286,11 @@
     "storePhoneForget": "Huwag nang gamitin bilang phone ng tindahan",
     "deviceName": "Phone ng tindahan",
     "services": "Serbisyo",
-    "admin": "May-ari"
+    "admin": "May-ari",
+    "theme": "Itsura ng screen",
+    "theme_light": "Maliwanag",
+    "theme_dark": "Madilim",
+    "theme_system": "Gaya ng phone"
   },
   "errors": {
     "insufficient_stock": "Kulang ang stock: {{name}}.",
@@ -472,5 +476,12 @@
     "receipt": "Litrato ng resibo",
     "noPermission": "Hindi pinapayagan ang app na gumamit ng camera o litrato. Payagan ito sa settings ng phone.",
     "uploadFailed": "Hindi na-save ang litrato. Tingnan ang internet at subukan ulit."
+  },
+  "alerts": {
+    "title": "Kailangang bantayan",
+    "lowBalance": "Mababa na",
+    "left": "{{count}} {{unit}} na lang",
+    "more": "+{{count}} pa sa Paninda",
+    "channel": "Alerto ng tindahan"
   }
 }

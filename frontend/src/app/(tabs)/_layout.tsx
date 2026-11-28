@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, ErrorText } from '@/components/ui';
+import { useOwnerPush } from '@/features/alerts/push';
 import { canSeeTab, TABS } from '@/features/auth/roles';
 import { SyncBadge, useCanSignOut } from '@/features/offline/ui';
 import { useProfile } from '@/features/profile/api';
@@ -19,6 +20,7 @@ export default function TabsLayout() {
   const profile = useProfile();
   const saved = profile.data?.language;
   const canSignOut = useCanSignOut();
+  useOwnerPush(profile.data);
 
   // the user's saved language wins on login
   useEffect(() => {

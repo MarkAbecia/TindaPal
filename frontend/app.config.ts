@@ -9,8 +9,8 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'tindapal',
-  // light only for now; dark mode is Phase 4 (tokens live in src/lib/theme.ts)
-  userInterfaceStyle: 'light',
+  // the app starts light; 'automatic' lets the Settings "System" choice follow the phone
+  userInterfaceStyle: 'automatic',
   ios: { bundleIdentifier: bundleId },
   android: {
     package: bundleId,
@@ -20,6 +20,8 @@ const config: ExpoConfig = {
     },
   },
   web: { output: 'single', favicon: './assets/images/favicon.png' },
+  // push tokens need the EAS project id (not a secret); without it the app skips push sign-up
+  extra: process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {},
   plugins: [
     'expo-router',
     'expo-localization',
@@ -37,6 +39,7 @@ const config: ExpoConfig = {
         recordAudioAndroid: false,
       },
     ],
+    ['expo-notifications', { color: '#0F6B5C' }],
     [
       'expo-image-picker',
       {
