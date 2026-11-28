@@ -27,6 +27,7 @@ npx supabase@3.2.0 status -o env                 # keys for the .env files
 # Backend
 cd backend && uv sync && uv run uvicorn app.main:app --reload    # http://127.0.0.1:8000/docs
 uv run ruff format . && uv run ruff check . && uv run mypy app tests && uv run pytest
+DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:55322/postgres uv run pytest -m integration  # money logic vs real DB
 docker compose -f misc/docker/docker-compose.yml up redis        # Redis only (or `up` for backend too)
 
 # Frontend
@@ -52,7 +53,16 @@ CI (`.github/workflows/ci.yml`) calls `misc/ci/{backend,frontend,database,securi
 
 ## Conventions
 
-- **Money**: `numeric(12,2)` in Postgres; integer centavos or Decimal in code. Never floats.
+- **Money**: `numeric(12,2)` in Postgres; integer centavos or Decimal in code. Never floats. The one
+  exception (approved): per-unit cost is `numeric(12,4)` (weighted average) and is rounded when it
+  becomes a line cost. Frontend converts only through `src/lib/money.ts` (`dbCentavos`, `formatPHP`).
+- **Money logic lives in Postgres functions** (`record_stock_in`, `record_sale`, `daily_summary`,
+  `top_products`, `today_sales_count`; migration `..._sales_functions.sql`), called via Supabase RPC.
+  They are SECURITY DEFINER, scope every query to `current_store_id()`, take prices/costs from the DB
+  (never from the phone) and raise short error keys the app maps to `errors.*`. Stock is a whole
+  number in the product's smallest selling unit; packs are `pack_size` units. Costs (`product_costs`,
+  `stock_ins`) and sale lines (`sale_items`: cost + profit) are admin-only; encoders see `sales` headers.
+  Every change is proven in `backend/tests/integration/` and `database/policies/`.
 - **Time**: all "daily" logic in **Asia/Manila**.
 - **Permissions are enforced in RLS + column grants and in FastAPI**, not just hidden in the UI. Clients get
   no grant on secret columns (`pin_hash`, lockout, later cost/profit); privileged writes go through the
@@ -75,3 +85,5 @@ CI (`.github/workflows/ci.yml`) calls `misc/ci/{backend,frontend,database,securi
 
 - Admin: `admin@demo.tindapal.test` / `tindapal-demo`
 - Encoder: "Nene (demo)", PIN `1234` (register the phone as store phone first, as admin, in Settings)
+- 34 sari-sari products with placeholder prices, stocked via `record_stock_in`, plus one pending
+  product ("Choco Mucho"). "Coke Mismo" starts low (4) to show the Paubos na badge.
