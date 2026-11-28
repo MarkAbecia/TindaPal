@@ -6,7 +6,7 @@ import { Text } from './ui';
 /** App icon geometry from the brand brief (viewBox 0 0 120 120); same as misc/logo/tindapal-icon.svg. */
 export function LogoIcon({ size = 96 }: { size?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 120 120" accessibilityElementsHidden>
+    <Svg width={size} height={size} viewBox="0 0 120 120" aria-hidden>
       <Rect x={0} y={0} width={120} height={120} rx={28} fill="#0F6B5C" />
       {[16, 38, 60, 82].map((x, i) => (
         <Path key={x} d={`M${x} 20 h22 v22 a11 11 0 0 1 -22 0 z`} fill={i % 2 ? '#FFF6E0' : '#F5B82E'} />

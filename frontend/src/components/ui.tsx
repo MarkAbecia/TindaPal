@@ -13,7 +13,9 @@ export function Text({
   className = '',
   ...props
 }: TextProps & { weight?: keyof typeof WEIGHT; className?: string }) {
-  return <RNText className={`${WEIGHT[weight]} text-fg ${className}`} {...props} />;
+  // default color only when none is given: two text-color classes don't reliably resolve in order
+  const color = /\btext-(fg|muted|white|brand|accent|danger)/.test(className) ? '' : 'text-fg';
+  return <RNText className={`${WEIGHT[weight]} ${color} ${className}`} {...props} />;
 }
 
 type ButtonProps = {
@@ -35,7 +37,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, busy, ic
       accessibilityState={{ disabled: disabled || busy, busy }}
       disabled={disabled || busy}
       onPress={onPress}
-      className={`min-h-[56px] flex-row items-center justify-center gap-2 rounded-2xl px-5 active:opacity-80 ${
+      className={`min-h-[56px] flex-row items-center justify-center gap-2 rounded-2xl px-5 py-3 active:opacity-80 ${
         primary ? 'bg-brand' : 'border-2 border-brand bg-card'
       } ${disabled ? 'opacity-50' : ''}`}
     >
@@ -44,7 +46,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, busy, ic
       ) : (
         <>
           {icon && <Ionicons name={icon} size={22} color={color} />}
-          <Text weight="bold" className={`text-lg ${primary ? 'text-white' : 'text-brand-ink'}`}>
+          <Text weight="bold" className={`shrink text-center text-lg ${primary ? 'text-white' : 'text-brand-ink'}`}>
             {label}
           </Text>
         </>

@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tindapal-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "run", "web", "--", "--port", "8081"],
+      "env": { "CI": "1" },
+      "port": 8081
+    }
+  ]
+}

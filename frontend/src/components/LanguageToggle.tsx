@@ -7,6 +7,7 @@ import { Text } from './ui';
 
 /** EN | TL switch. `onChange` lets a signed-in screen also save the choice to the profile. */
 export function LanguageToggle({ onChange }: { onChange?: (lang: Language) => void }) {
+  'use no memo'; // React Compiler would cache currentLanguage() and show the old choice
   const { t } = useTranslation(); // re-renders on language change
   const active = currentLanguage();
   return (
