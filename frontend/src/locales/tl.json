@@ -264,7 +264,6 @@
     "today": "Ngayon",
     "prevDay": "Nakaraang araw",
     "nextDay": "Susunod na araw",
-    "laterPhase": "Sa susunod na update ang Pagsasara.",
     "expenses": "Gastos",
     "services": "Kita sa Serbisyo"
   },
@@ -281,7 +280,8 @@
     "storePhoneSetUp": "Gawing phone ng tindahan",
     "storePhoneForget": "Huwag nang gamitin bilang phone ng tindahan",
     "deviceName": "Phone ng tindahan",
-    "services": "Serbisyo"
+    "services": "Serbisyo",
+    "admin": "May-ari"
   },
   "errors": {
     "insufficient_stock": "Kulang ang stock: {{name}}.",
@@ -311,7 +311,8 @@
     "note_required": "Isulat ang dahilan.",
     "txn_unavailable": "Hindi na mababago ang transaksyong iyon.",
     "void_the_sale": "I-void na lang ang benta.",
-    "invalid_txn": "Suriin ang transaksyon."
+    "invalid_txn": "Suriin ang transaksyon.",
+    "already_counted": "Nabilang na ngayong araw. Pabilangin ulit sa may-ari."
   },
   "approvals": {
     "title": "Mga hiling",
@@ -341,5 +342,73 @@
     "sent": "Naipadala sa may-ari para aprubahan.",
     "save": "I-save",
     "ask": "Ipadala sa may-ari"
+  },
+  "closing": {
+    "title": "Pagsasara",
+    "start": "Magsara ng tindahan",
+    "intro": "Bilangin ang pera sa kaha at sa bawat wallet. Makikita mo kung kulang o sobra pagka-save.",
+    "kaha": "Kaha",
+    "kahaCounted": "Nabilang na pera sa kaha (₱)",
+    "leaveForTomorrow": "Iiwan sa kaha para bukas (₱)",
+    "leaveHint": "Ang matitira ay para sa may-ari.",
+    "leaveTooMuch": "Hindi puwedeng higit sa nabilang.",
+    "opening": "Pera sa kaha kaninang umaga (₱)",
+    "openingHint": "Sa unang pagsasara lang. Sa susunod, ang iniwan ang simula.",
+    "walletCounted": "Balanse sa app ngayon (₱)",
+    "walletHint": "Buksan ang app at i-type ang nakikitang balanse.",
+    "save": "I-save ang bilang",
+    "redo": "Bilangin ulit",
+    "counted": "Nabilang: {{amount}}",
+    "expected": "Dapat: {{amount}}",
+    "right": "Tama ang bilang",
+    "short": "Kulang {{amount}}",
+    "over": "Sobra {{amount}}",
+    "leftIs": "Iniwan para bukas: {{amount}}",
+    "expectedNow": "Simula {{opening}} · dapat {{expected}} ngayon"
+  },
+  "team": {
+    "title": "Mga user at phone",
+    "encoders": "Mga bantay",
+    "none": "Wala pang bantay.",
+    "add": "Magdagdag ng bantay",
+    "name": "Pangalan",
+    "pin": "PIN",
+    "newPin": "Bagong PIN",
+    "pinHint": "4 hanggang 6 na numero.",
+    "changePin": "Palitan ang PIN",
+    "pinSaved": "Napalitan na ang PIN.",
+    "turnOff": "Patayin",
+    "offSure": "Pindutin ulit para patayin",
+    "turnOn": "Buhayin",
+    "off": "Patay",
+    "phones": "Mga store phone",
+    "phonesHint": "Ang pinatay na phone ay hindi na makakapagpakita ng PIN screen.",
+    "phoneOff": "Patay",
+    "phoneOffAction": "Patayin ang phone na ito",
+    "phoneOffSure": "Pindutin ulit para patayin"
+  },
+  "audit": {
+    "title": "Talaan ng pagbabago",
+    "empty": "Walang pagbabago sa araw na ito.",
+    "system": "Sistema",
+    "actions": {
+      "insert": "Idinagdag",
+      "update": "Binago",
+      "delete": "Binura"
+    },
+    "entities": {
+      "all": "Lahat",
+      "sales": "Benta",
+      "products": "Paninda",
+      "stock_adjustments": "Ayos ng stock",
+      "expenses": "Gastos",
+      "utang_payments": "Bayad-utang",
+      "customers": "Mga suki",
+      "wallet_transactions": "Transaksyon sa wallet",
+      "cash_counts": "Bilang ng kaha",
+      "wallet_reconciliations": "Bilang ng wallet",
+      "profiles": "Mga user",
+      "store_devices": "Mga store phone"
+    }
   }
 }

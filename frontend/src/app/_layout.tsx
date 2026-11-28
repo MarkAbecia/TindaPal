@@ -67,6 +67,9 @@ export default function RootLayout() {
             <Stack.Screen name="service" options={{ headerShown: true, title: t('services.title') }} />
             <Stack.Screen name="wallets" options={{ headerShown: true, title: t('wallets.title') }} />
             <Stack.Screen name="load-catalog" options={{ headerShown: true, title: t('wallets.loadCatalog') }} />
+            <Stack.Screen name="closing" options={{ headerShown: true, title: t('closing.title') }} />
+            <Stack.Screen name="users" options={{ headerShown: true, title: t('team.title') }} />
+            <Stack.Screen name="audit" options={{ headerShown: true, title: t('audit.title') }} />
           </Stack.Protected>
           <Stack.Protected guard={!session}>
             <Stack.Screen name="(auth)" />

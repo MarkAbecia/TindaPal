@@ -264,7 +264,6 @@
     "today": "Today",
     "prevDay": "Previous day",
     "nextDay": "Next day",
-    "laterPhase": "Closing (Pagsasara) arrives in the next update.",
     "expenses": "Expenses",
     "services": "Kita sa Serbisyo"
   },
@@ -281,7 +280,8 @@
     "storePhoneSetUp": "Make this the store phone",
     "storePhoneForget": "Stop using as store phone",
     "deviceName": "Store phone",
-    "services": "Services"
+    "services": "Services",
+    "admin": "Owner"
   },
   "errors": {
     "insufficient_stock": "Not enough stock: {{name}}.",
@@ -311,7 +311,8 @@
     "note_required": "Write the reason.",
     "txn_unavailable": "That transaction can no longer be changed.",
     "void_the_sale": "Void the sale instead.",
-    "invalid_txn": "Check the transaction."
+    "invalid_txn": "Check the transaction.",
+    "already_counted": "Already counted today. Ask the owner to count again."
   },
   "approvals": {
     "title": "Requests",
@@ -341,5 +342,73 @@
     "sent": "Sent to the owner for approval.",
     "save": "Save change",
     "ask": "Send to the owner"
+  },
+  "closing": {
+    "title": "Pagsasara",
+    "start": "Close the store (Pagsasara)",
+    "intro": "Count the cash in the kaha and in each wallet. You will see kulang or sobra after you save.",
+    "kaha": "Kaha (cash drawer)",
+    "kahaCounted": "Cash counted in the kaha (₱)",
+    "leaveForTomorrow": "Leave in the kaha for tomorrow (₱)",
+    "leaveHint": "The rest goes to the owner.",
+    "leaveTooMuch": "Cannot be more than what you counted.",
+    "opening": "Cash in the kaha this morning (₱)",
+    "openingHint": "First closing only. Later days start from what was left.",
+    "walletCounted": "Balance on the app now (₱)",
+    "walletHint": "Open the app and type the balance you see.",
+    "save": "Save count",
+    "redo": "Count again",
+    "counted": "Counted: {{amount}}",
+    "expected": "Should be: {{amount}}",
+    "right": "Tama ang bilang",
+    "short": "Kulang {{amount}}",
+    "over": "Sobra {{amount}}",
+    "leftIs": "Left for tomorrow: {{amount}}",
+    "expectedNow": "Start {{opening}} · should be {{expected}} now"
+  },
+  "team": {
+    "title": "Users & store phones",
+    "encoders": "Bantay",
+    "none": "No bantay yet.",
+    "add": "Add a bantay",
+    "name": "Name",
+    "pin": "PIN",
+    "newPin": "New PIN",
+    "pinHint": "4 to 6 numbers.",
+    "changePin": "Change PIN",
+    "pinSaved": "PIN changed.",
+    "turnOff": "Turn off",
+    "offSure": "Tap again to turn off",
+    "turnOn": "Turn on",
+    "off": "Off",
+    "phones": "Store phones",
+    "phonesHint": "A phone that is turned off can no longer show the PIN screen.",
+    "phoneOff": "Off",
+    "phoneOffAction": "Turn off this phone",
+    "phoneOffSure": "Tap again to turn off"
+  },
+  "audit": {
+    "title": "Audit log",
+    "empty": "No changes on this day.",
+    "system": "System",
+    "actions": {
+      "insert": "Added",
+      "update": "Changed",
+      "delete": "Deleted"
+    },
+    "entities": {
+      "all": "All",
+      "sales": "Sales",
+      "products": "Products",
+      "stock_adjustments": "Stock adjustments",
+      "expenses": "Expenses",
+      "utang_payments": "Utang payments",
+      "customers": "Customers",
+      "wallet_transactions": "Wallet transactions",
+      "cash_counts": "Kaha counts",
+      "wallet_reconciliations": "Wallet counts",
+      "profiles": "Users",
+      "store_devices": "Store phones"
+    }
   }
 }

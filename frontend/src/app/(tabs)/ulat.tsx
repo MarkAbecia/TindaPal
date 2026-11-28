@@ -138,7 +138,9 @@ function DailyReport() {
           </View>
         </>
       )}
-      <Text className="text-sm text-muted">{t('reports.laterPhase')}</Text>
+      {day === today && (
+        <Button variant="secondary" icon="lock-closed-outline" label={t('closing.start')} onPress={() => router.push('/closing')} />
+      )}
     </ScrollView>
   );
 }

@@ -61,7 +61,7 @@ export default function Settings() {
           </Text>
           {isAdmin &&
             (token.data ? (
-              // shortcut: forgets the token on this phone only; server-side revoke comes with user management (Phase 3)
+              // forgets the token on this phone only; Users & phones switches a phone off on the server
               <Button label={t('settings.storePhoneForget')} variant="secondary" busy={busy} onPress={() => run(forgetDeviceToken)} />
             ) : (
               <Button
@@ -71,6 +71,17 @@ export default function Settings() {
                 onPress={() => run(() => registerStorePhone(t('settings.deviceName')))}
               />
             ))}
+        </Section>
+      )}
+
+      <Section title={t('closing.title')}>
+        <Button icon="lock-closed-outline" label={t('closing.start')} onPress={() => router.push('/closing')} />
+      </Section>
+
+      {isAdmin && (
+        <Section title={t('settings.admin')}>
+          <Button variant="secondary" icon="people-outline" label={t('team.title')} onPress={() => router.push('/users')} />
+          <Button variant="secondary" icon="document-text-outline" label={t('audit.title')} onPress={() => router.push('/audit')} />
         </Section>
       )}
 
