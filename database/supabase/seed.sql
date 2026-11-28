@@ -102,5 +102,43 @@ insert into public.products (store_id, category_id, name, status, created_by)
 select store_id, id, 'Choco Mucho', 'pending', 'e0000000-0000-4000-8000-00000000d002'
 from public.categories where name = 'Snacks' and store_id = '50000000-0000-4000-8000-00000000d000';
 
+-- ------------------------------------------------------------------ wallets, fees, load (demo)
+-- Placeholder budgets, fee brackets and load prices: the owner sets the real ones in Settings.
+insert into public.wallets (store_id, name, type, allocated_budget, low_balance_level) values
+  ('50000000-0000-4000-8000-00000000d000', 'GCash', 'gcash', 5000, 1000),
+  ('50000000-0000-4000-8000-00000000d000', 'Maya', 'maya', 3000, 500),
+  ('50000000-0000-4000-8000-00000000d000', 'Load', 'load', 2000, 300),
+  ('50000000-0000-4000-8000-00000000d000', 'Pang-cash-out', 'cash_reserve', 3000, 500);
+
+-- opening balances go in as top-ups so the history explains them
+select public.record_wallet_txn(gen_random_uuid(), 'top_up', w.id, b.amount, p_note => 'Demo opening balance',
+                                p_from_drawer => false)
+from public.wallets w
+join (values ('GCash', 3200), ('Maya', 2500), ('Load', 1500), ('Pang-cash-out', 3000)) b (name, amount)
+  on b.name = w.name;
+
+insert into public.wallet_fee_rules (store_id, wallet_id, applies_to, min_amount, max_amount, fee)
+select w.store_id, w.id, k.kind::public.fee_kind, f.lo, f.hi, f.fee
+from public.wallets w
+cross join (values ('cash_in'), ('cash_out')) k (kind)
+cross join (values (1, 500, 10), (500.01, 1000, 20), (1000.01, 2000, 40), (2000.01, 5000, 100)) f (lo, hi, fee)
+where w.type in ('gcash', 'maya');
+
+create temp table seed_load (network text, name text, price numeric, cost numeric, promo boolean);
+insert into seed_load values
+  ('globe_tm',  'Regular ₱20',     20,  19.20, false),
+  ('globe_tm',  'Regular ₱50',     50,  48.00, false),
+  ('globe_tm',  'Go50 (demo)',     50,  48.00, true),
+  ('smart_tnt', 'Regular ₱20',     20,  19.20, false),
+  ('smart_tnt', 'Regular ₱50',     50,  48.00, false),
+  ('smart_tnt', 'Giga Video 50 (demo)', 50, 48.00, true),
+  ('dito',      'Regular ₱50',     50,  48.00, false);
+insert into public.load_products (store_id, network, name, selling_price, is_promo)
+select '50000000-0000-4000-8000-00000000d000', network, name, price, promo from seed_load;
+insert into public.load_costs (load_product_id, store_id, load_cost)
+select lp.id, lp.store_id, s.cost from seed_load s
+join public.load_products lp on lp.network = s.network and lp.name = s.name;
+drop table seed_load;
+
 select set_config('request.jwt.claims', '', false);
 drop table seed_products;
