@@ -1,0 +1,26 @@
+# Backend + Redis. Supabase runs separately via `supabase start` in database/ (see CLAUDE.md).
+name: tindapal
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ../../backend
+    env_file: ../../backend/.env
+    environment:
+      # Inside the container, reach host services (Supabase) via host.docker.internal
+      SUPABASE_URL: http://host.docker.internal:55321
+      SUPABASE_JWKS_URL: http://host.docker.internal:55321/auth/v1/.well-known/jwks.json
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@host.docker.internal:55322/postgres
+      REDIS_URL: redis://redis:6379/0
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["8000:8000"]
+    depends_on:
+      redis:
+        condition: service_healthy

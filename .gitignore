@@ -1,0 +1,22 @@
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Supabase CLI local state
+database/supabase/.branches/
+database/supabase/.temp/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+
+# one-off tool installs (misc/scripts/gen-icons.mjs)
+misc/scripts/node_modules/
