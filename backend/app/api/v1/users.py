@@ -1,4 +1,4 @@
-"""Admin-only user management: create encoders and reset their PINs."""
+"""Admin-only user management: create encoders, reset their PINs, turn them on or off."""
 
 import asyncio
 from uuid import UUID, uuid4
@@ -9,7 +9,7 @@ from app.core.db import ActorDb
 from app.core.deps import AdminProfile
 from app.domain.pin import hash_pin
 from app.repositories import accounts
-from app.schemas.auth import EncoderIn, EncoderOut, PinIn
+from app.schemas.auth import ActiveIn, EncoderIn, EncoderOut, PinIn
 
 router = APIRouter(prefix="/v1/users", tags=["users"])
 
@@ -37,6 +37,16 @@ async def create_encoder(
 async def reset_pin(profile_id: UUID, body: PinIn, admin: AdminProfile, conn: ActorDb) -> Response:
     pin_hash = await asyncio.to_thread(hash_pin, body.pin)
     if not await accounts.set_pin(conn, admin.store_id, profile_id, pin_hash):
+        raise HTTPException(404, "Encoder not found")
+    await conn.commit()
+    return Response(status_code=204)
+
+
+@router.patch("/{profile_id}", status_code=204)
+async def set_active(
+    profile_id: UUID, body: ActiveIn, admin: AdminProfile, conn: ActorDb
+) -> Response:
+    if not await accounts.set_encoder_active(conn, admin.store_id, profile_id, body.is_active):
         raise HTTPException(404, "Encoder not found")
     await conn.commit()
     return Response(status_code=204)

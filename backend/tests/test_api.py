@@ -56,7 +56,26 @@ def fake_repo(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     async def set_pin(conn: object, store_id: uuid.UUID, pid: uuid.UUID, h: str) -> bool:
         return pid == ENCODER
 
+    async def list_devices(conn: object, store_id: uuid.UUID) -> list[accounts.Device]:
+        return [
+            accounts.Device(
+                uuid.UUID(int=7), "Store phone", datetime(2026, 11, 28, tzinfo=UTC), None
+            )
+        ]
+
+    async def revoke_device(conn: object, store_id: uuid.UUID, did: uuid.UUID) -> bool:
+        return did == uuid.UUID(int=7)
+
+    async def set_encoder_active(
+        conn: object, store_id: uuid.UUID, pid: uuid.UUID, a: bool
+    ) -> bool:
+        state["active_set"] = (pid, a)
+        return pid == ENCODER
+
     for fn in (
+        list_devices,
+        revoke_device,
+        set_encoder_active,
         get_profile,
         device_store,
         list_encoders,
@@ -79,6 +98,9 @@ ADMIN_CALLS = [
     ("post", "/v1/users/encoders", {"full_name": "Nene", "pin": "1234"}),
     ("post", f"/v1/users/{ENCODER}/reset-pin", {"pin": "5678"}),
     ("post", "/v1/devices", {"name": "Store phone"}),
+    ("get", "/v1/devices", None),
+    ("delete", f"/v1/devices/{uuid.UUID(int=7)}", None),
+    ("patch", f"/v1/users/{ENCODER}", {"is_active": False}),
 ]
 
 
@@ -152,6 +174,26 @@ def test_admin_registers_device(client: TestClient, conn: FakeConn) -> None:
     assert res.status_code == 201
     assert len(res.json()["token"]) >= 40
     assert conn.commits == 1
+
+
+def test_admin_lists_and_revokes_devices(client: TestClient, conn: FakeConn) -> None:
+    listed = client.get("/v1/devices", headers=bearer(ADMIN))
+    assert listed.json()[0]["name"] == "Store phone"
+    assert "token" not in listed.json()[0] and "token_hash" not in listed.json()[0]
+    ok = client.delete(f"/v1/devices/{uuid.UUID(int=7)}", headers=bearer(ADMIN))
+    assert ok.status_code == 204
+    assert conn.commits == 1
+    missing = client.delete(f"/v1/devices/{uuid.uuid4()}", headers=bearer(ADMIN))
+    assert missing.status_code == 404
+
+
+def test_admin_deactivates_encoder(client: TestClient, fake_repo: dict[str, Any]) -> None:
+    res = client.patch(f"/v1/users/{ENCODER}", json={"is_active": False}, headers=bearer(ADMIN))
+    assert res.status_code == 204
+    assert fake_repo["active_set"] == (ENCODER, False)
+    # the admin (or anyone not an encoder of this store) cannot be switched off here
+    res = client.patch(f"/v1/users/{ADMIN}", json={"is_active": False}, headers=bearer(ADMIN))
+    assert res.status_code == 404
 
 
 # ------------------------------------------------------------------ store phone + PIN login

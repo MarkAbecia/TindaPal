@@ -17,6 +17,14 @@ class Profile:
 
 
 @dataclass(frozen=True)
+class Device:
+    id: UUID
+    name: str
+    created_at: datetime
+    revoked_at: datetime | None
+
+
+@dataclass(frozen=True)
 class PinRecord:
     pin_hash: str
     failed_pin_attempts: int
@@ -127,5 +135,42 @@ async def set_pin(conn: AsyncConnection, store_id: UUID, profile_id: UUID, pin_h
             " where id = :id and store_id = :s and role = 'encoder'"
         ),
         {"h": pin_hash, "id": profile_id, "s": store_id},
+    )
+    return result.rowcount == 1
+
+
+async def list_devices(conn: AsyncConnection, store_id: UUID) -> list[Device]:
+    rows = await conn.execute(
+        text(
+            "select id, name, created_at, revoked_at from public.store_devices"
+            " where store_id = :s order by revoked_at is not null, created_at desc"
+        ),
+        {"s": store_id},
+    )
+    return [Device(*r) for r in rows]
+
+
+async def revoke_device(conn: AsyncConnection, store_id: UUID, device_id: UUID) -> bool:
+    """The phone's token stops working at once. False if no such active device in this store."""
+    result = await conn.execute(
+        text(
+            "update public.store_devices set revoked_at = now()"
+            " where id = :id and store_id = :s and revoked_at is null"
+        ),
+        {"id": device_id, "s": store_id},
+    )
+    return result.rowcount == 1
+
+
+async def set_encoder_active(
+    conn: AsyncConnection, store_id: UUID, profile_id: UUID, active: bool
+) -> bool:
+    """An inactive encoder disappears from the PIN screen and loses all data access (RLS)."""
+    result = await conn.execute(
+        text(
+            "update public.profiles set is_active = :a"
+            " where id = :id and store_id = :s and role = 'encoder'"
+        ),
+        {"a": active, "id": profile_id, "s": store_id},
     )
     return result.rowcount == 1

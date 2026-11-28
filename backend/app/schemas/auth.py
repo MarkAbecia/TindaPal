@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -12,6 +13,13 @@ class DeviceIn(BaseModel):
 class DeviceOut(BaseModel):
     id: UUID
     token: str  # shown once; the server keeps only its hash
+
+
+class DeviceInfo(BaseModel):
+    id: UUID
+    name: str
+    created_at: datetime
+    revoked_at: datetime | None
 
 
 class EncoderOut(BaseModel):
@@ -37,3 +45,7 @@ class SessionOut(BaseModel):
     access_token: str
     refresh_token: str
     expires_in: int
+
+
+class ActiveIn(BaseModel):
+    is_active: bool
