@@ -1,0 +1,208 @@
+"""Money logic against the real local Supabase Postgres, called as the app calls it (role
+`authenticated` + JWT claims, so RLS and grants apply). Every test runs in one transaction that
+is rolled back. Run: DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:55322/postgres
+uv run pytest -m integration"""
+
+import json
+import os
+import uuid
+from collections.abc import AsyncIterator
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from app.core.db import make_engine
+
+pytestmark = pytest.mark.integration
+
+DB_URL = os.environ.get("DATABASE_URL", "")
+D = Decimal
+
+
+class Store:
+    def __init__(self, conn: AsyncConnection) -> None:
+        self.conn = conn
+        self.id, self.admin, self.encoder = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+
+    async def run(self, query: str, **params: object) -> list[dict[str, object]]:
+        res = await self.conn.execute(text(query), params)
+        return [dict(r) for r in res.mappings()] if res.returns_rows else []
+
+    async def as_owner(self) -> None:
+        await self.run("reset role")
+
+    async def login(self, user: uuid.UUID) -> None:
+        await self.as_owner()
+        claims = json.dumps({"sub": str(user), "role": "authenticated"})
+        await self.run("select set_config('request.jwt.claims', :c, true)", c=claims)
+        await self.run("set local role authenticated")
+
+    async def product(
+        self, name: str, price: str, pack_size: int | None = None, pack_price: str | None = None
+    ) -> uuid.UUID:
+        await self.login(self.admin)
+        rows = await self.run(
+            "insert into public.products (store_id, name, price, pack_size, pack_price) "
+            "values (:s, :n, :p, :ps, :pp) returning id",
+            s=self.id,
+            n=name,
+            p=D(price),
+            ps=pack_size,
+            pp=D(pack_price) if pack_price else None,
+        )
+        return rows[0]["id"]  # type: ignore[return-value]
+
+    async def stock_in(self, product: uuid.UUID, qty: int, total_cost: str) -> None:
+        await self.run(
+            "select * from public.record_stock_in(:p, :q, :c)", p=product, q=qty, c=D(total_cost)
+        )
+
+    async def sale(
+        self, payment: str, items: list[tuple[uuid.UUID, int, str]], paid: str | None = None
+    ) -> dict[str, object]:
+        rows = await self.run(
+            "select * from public.record_sale(:cid, cast(:pay as public.payment_method), "
+            "cast(:items as jsonb), :paid)",
+            cid=uuid.uuid4(),
+            pay=payment,
+            items=json.dumps([{"product_id": str(p), "qty": q, "as": a} for p, q, a in items]),
+            paid=D(paid) if paid else None,
+        )
+        return rows[0]
+
+    async def unit_cost(self, product: uuid.UUID) -> Decimal:
+        await self.login(self.admin)
+        rows = await self.run(
+            "select unit_cost from public.product_costs where product_id = :p", p=product
+        )
+        return rows[0]["unit_cost"]  # type: ignore[return-value]
+
+    async def summary(self, day: date | None = None) -> dict[str, object]:
+        await self.login(self.admin)
+        return (await self.run("select * from public.daily_summary(:d)", d=day))[0]
+
+
+@pytest.fixture
+async def store() -> AsyncIterator[Store]:
+    if not DB_URL:
+        pytest.skip("DATABASE_URL is required")
+    engine = make_engine(DB_URL)
+    try:
+        async with engine.connect() as conn:
+            trans = await conn.begin()
+            s = Store(conn)
+            await s.run(
+                "insert into auth.users (id, email) values (:a, :ae), (:e, :ee)",
+                a=s.admin,
+                ae=f"{s.admin}@int.test",
+                e=s.encoder,
+                ee=f"{s.encoder}@int.test",
+            )
+            await s.run(
+                "insert into public.stores (id, name, owner_id) values (:s, 'Int', :a)",
+                s=s.id,
+                a=s.admin,
+            )
+            await s.run(
+                "insert into public.profiles (id, store_id, full_name, role, pin_hash) values "
+                "(:a, :s, 'Admin', 'admin', null), (:e, :s, 'Bantay', 'encoder', 'x')",
+                a=s.admin,
+                e=s.encoder,
+                s=s.id,
+            )
+            yield s
+            await trans.rollback()
+    finally:
+        await engine.dispose()
+
+
+async def test_full_store_day_matches_manual_calculation(store: Store) -> None:
+    kape = await store.product("Kape", "9", pack_size=10, pack_price="85")
+    tuna = await store.product("Tuna", "38")
+    bigas = await store.product("Bigas ¼ kilo", "15")
+    sardinas = await store.product("Sardinas", "40")
+
+    await store.login(store.encoder)  # the bantay receives the deliveries
+    await store.stock_in(kape, 50, "350")  # 7.00 each
+    await store.stock_in(kape, 30, "240")  # 8.00 each -> (50*7 + 240) / 80 = 7.375
+    await store.stock_in(tuna, 24, "768")  # 32.00
+    await store.stock_in(bigas, 100, "1250")  # 12.50
+    await store.stock_in(sardinas, 3, "100")  # 33.3333 (a fraction of a centavo)
+    assert await store.unit_cost(kape) == D("7.3750")
+    assert await store.unit_cost(sardinas) == D("33.3333")
+
+    await store.login(store.encoder)
+    s1 = await store.sale("cash", [(kape, 3, "piece"), (kape, 1, "pack")], paid="200")
+    assert (s1["total"], s1["change_due"]) == (D("112.00"), D("88.00"))
+    await store.sale("gcash", [(tuna, 2, "piece"), (bigas, 8, "piece")])
+    await store.sale("maya", [(sardinas, 3, "piece")])
+    await store.sale("cash", [(kape, 2, "pack")])  # exact cash
+
+    # Manual calculation:
+    #   Benta   = (27 + 85) + (76 + 120) + 120 + 170                    = 598.00
+    #   Puhunan = kape 3 x 7.375 = 22.13, 10 x 7.375 = 73.75, 20 x 7.375 = 147.50
+    #             tuna 2 x 32 = 64, bigas 8 x 12.50 = 100, sardinas 3 x 33.3333 = 100.00
+    #           = 507.38
+    #   Tubo    = 598.00 - 507.38 = 90.62; margin 90.62 / 598 = 15.2 %
+    s = await store.summary()
+    assert s["sales_count"] == 4
+    assert (s["gross"], s["cost"], s["profit"]) == (D("598.00"), D("507.38"), D("90.62"))
+    assert s["profit"] == s["gross"] - s["cost"]  # type: ignore[operator]
+    assert s["margin_pct"] == D("15.2")
+    assert (s["cash"], s["gcash"], s["maya"]) == (D("282.00"), D("196.00"), D("120.00"))
+
+    top = await store.run("select * from public.top_products(null, 5)")
+    assert top[0]["name"] == "Kape"
+    assert top[0]["profit"] == D("38.62")  # 282 - 243.38
+    stock = await store.run("select stock_qty from public.products where id = :p", p=kape)
+    assert stock[0]["stock_qty"] == 80 - 33
+
+    # cost snapshot: a later, pricier delivery does not rewrite today's tubo
+    await store.stock_in(kape, 10, "200")
+    assert (await store.summary())["profit"] == D("90.62")
+
+
+async def test_manila_midnight_splits_days(store: Store) -> None:
+    item = await store.product("Yelo", "5")
+    await store.stock_in(item, 10, "20")
+    await store.login(store.encoder)
+    late = await store.sale("cash", [(item, 1, "piece")])
+    early = await store.sale("cash", [(item, 2, "piece")])
+    await store.as_owner()
+    # 00:10 Manila is still 16:10 the day before in UTC: a UTC "day" would lump both together
+    await store.run(
+        "update public.sales set sold_at = '2026-11-27 23:30+08' where id = :i", i=late["sale_id"]
+    )
+    await store.run(
+        "update public.sales set sold_at = '2026-11-28 00:10+08' where id = :i", i=early["sale_id"]
+    )
+
+    nov27, nov28 = await store.summary(date(2026, 11, 27)), await store.summary(date(2026, 11, 28))
+    assert (nov27["sales_count"], nov27["gross"]) == (1, D("5.00"))
+    assert (nov28["sales_count"], nov28["gross"]) == (1, D("10.00"))
+
+
+async def test_oversell_blocked_unless_store_allows_it(store: Store) -> None:
+    item = await store.product("Kandila", "5")
+    await store.stock_in(item, 2, "6")  # 3.00 each
+    await store.login(store.encoder)
+    with pytest.raises(DBAPIError, match="insufficient_stock"):
+        async with store.conn.begin_nested():
+            await store.sale("cash", [(item, 3, "piece")])
+
+    await store.as_owner()
+    await store.run(
+        "update public.stores set allow_negative_stock = true where id = :s", s=store.id
+    )
+    await store.login(store.encoder)
+    await store.sale("cash", [(item, 3, "piece")])
+    stock = await store.run("select stock_qty from public.products where id = :p", p=item)
+    assert stock[0]["stock_qty"] == -1
+
+    # stock at or below zero: the new average is just the incoming unit cost
+    await store.stock_in(item, 10, "40")
+    assert await store.unit_cost(item) == D("4.0000")
