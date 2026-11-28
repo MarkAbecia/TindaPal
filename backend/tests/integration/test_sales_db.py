@@ -275,3 +275,76 @@ async def test_utang_oldest_first_and_net_profit(store: Store) -> None:
     # only today's 25 counts as today's sale (the 50 was 9 days ago): tubo 5, gastos 50, net -45
     assert (s["gross"], s["utang"], s["profit"]) == (D("25.00"), D("25.00"), D("5.00"))
     assert (s["expenses"], s["net_profit"]) == (D("50.00"), D("-45.00"))
+
+
+async def test_services_and_wallet_payments_add_up(store: Store) -> None:
+    item = await store.product("Tuna", "40")
+    await store.stock_in(item, 10, "320")  # 32.00 each
+    await store.as_owner()
+    rows = await store.run(
+        "insert into public.wallets (store_id, name, type) values "
+        "(:s, 'GCash', 'gcash'), (:s, 'Load', 'load'), (:s, 'Reserba', 'cash_reserve') "
+        "returning id, type::text as type",
+        s=store.id,
+    )
+    w = {r["type"]: r["id"] for r in rows}
+    await store.run(
+        "insert into public.wallet_fee_rules (store_id, wallet_id, applies_to, min_amount, "
+        "max_amount, fee) values (:s, :g, 'cash_in', 1, 1000, 15), "
+        "(:s, :g, 'cash_out', 1, 1000, 15)",
+        s=store.id,
+        g=w["gcash"],
+    )
+    lp = await store.run(
+        "insert into public.load_products (store_id, network, name, selling_price) "
+        "values (:s, 'smart_tnt', 'Regular 20', 20) returning id",
+        s=store.id,
+    )
+    await store.run(
+        "insert into public.load_costs (load_product_id, store_id, load_cost) "
+        "values (:l, :s, 19.20)",
+        l=lp[0]["id"],
+        s=store.id,
+    )
+
+    async def txn(
+        kind: str, wallet: object, amount: str | None = None, load: object = None
+    ) -> None:
+        await store.run(
+            "select * from public.record_wallet_txn("
+            ":c, cast(:t as public.wallet_txn_type), :w, :a, :l)",
+            c=uuid.uuid4(),
+            t=kind,
+            w=wallet,
+            a=D(amount) if amount else None,
+            l=load,
+        )
+
+    await store.login(store.admin)
+    for wallet in w.values():
+        await txn("top_up", wallet, "1000")
+    await store.login(store.encoder)
+    await txn("cash_in", w["gcash"], "500")  # fee 15, gcash 500
+    await txn("cash_out", w["gcash"], "300")  # fee 15, gcash 800, reserve 700
+    for _ in range(3):
+        await txn("load", w["load"], load=lp[0]["id"])  # 3 x (20 - 19.20) = 2.40
+    await store.sale("gcash", [(item, 1, "piece")])  # gcash 840; tubo 8
+
+    cust = await store.run(
+        "insert into public.customers (store_id, name) values (:s, 'Mang Ben') returning id",
+        s=store.id,
+    )
+    await store.sale("utang", [(item, 2, "piece")], customer=cust[0]["id"])  # type: ignore[arg-type]  # tubo 16
+    await store.run(
+        "select public.record_utang_payment(:c, 30, 'gcash')", c=cust[0]["id"]
+    )  # gcash 870
+
+    await store.login(store.admin)
+    bal = {
+        r["type"]: r["current_balance"]
+        for r in await store.run("select type::text as type, current_balance from public.wallets")
+    }
+    assert bal == {"gcash": D("870.00"), "load": D("942.40"), "cash_reserve": D("700.00")}
+    s = await store.summary()
+    # tubo 24 + serbisyo (15 + 15 + 2.40) - gastos 0
+    assert (s["profit"], s["services"], s["net_profit"]) == (D("24.00"), D("32.40"), D("56.40"))
