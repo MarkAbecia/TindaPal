@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -12,7 +13,9 @@ from app.core.db import make_engine
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging, request_context
 from app.core.security import TokenVerifier
+from app.integrations.expo_push import ExpoPush
 from app.integrations.supabase_auth import SupabaseAuth
+from app.jobs import run_alerts
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -27,7 +30,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.auth = SupabaseAuth(
             settings.supabase_url, settings.supabase_service_role_key, http
         )
+        sender = (
+            asyncio.create_task(
+                run_alerts(
+                    app.state.engine,
+                    ExpoPush(http, settings.expo_access_token),
+                    settings.alerts_every_seconds,
+                )
+            )
+            if settings.alerts_enabled
+            else None
+        )
         yield
+        if sender:
+            sender.cancel()
         await app.state.engine.dispose()
         await app.state.redis.aclose()
         await http.aclose()

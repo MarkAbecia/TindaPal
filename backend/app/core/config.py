@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # Browser origins allowed to call the API (Expo web). Phones send no Origin and need none.
     cors_origins: list[str] = ["http://localhost:8081"]
+    # Owner push alerts (low stock / low wallet) sent from the notification_outbox queue
+    alerts_enabled: bool = True
+    alerts_every_seconds: float = 30
+    expo_access_token: str = ""  # only if "enhanced push security" is on in the Expo project
 
 
 @lru_cache

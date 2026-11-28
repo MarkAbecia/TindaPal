@@ -80,7 +80,9 @@ def conn() -> FakeConn:
 
 @pytest.fixture
 def app(conn: FakeConn) -> FastAPI:
-    app = create_app(Settings(supabase_jwt_secret=SECRET, supabase_jwks_url=""))
+    app = create_app(
+        Settings(supabase_jwt_secret=SECRET, supabase_jwks_url="", alerts_enabled=False)
+    )
 
     async def fake_db() -> AsyncIterator[FakeConn]:
         yield conn  # repositories are monkeypatched in API tests
