@@ -56,6 +56,9 @@ export default function RootLayout() {
           <Stack.Protected guard={!!session}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="settings" options={{ headerShown: true, title: t('settings.title') }} />
+            <Stack.Screen name="checkout" options={{ headerShown: true, title: t('sales.checkout') }} />
+            <Stack.Screen name="stock-in" options={{ headerShown: true, title: t('products.stockIn') }} />
+            <Stack.Screen name="product/[id]" options={{ headerShown: true, title: t('products.edit') }} />
           </Stack.Protected>
           <Stack.Protected guard={!session}>
             <Stack.Screen name="(auth)" />

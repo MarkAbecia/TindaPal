@@ -11,7 +11,12 @@
     "retry": "Subukan ulit",
     "signOut": "Mag-sign out",
     "switchUser": "Palit ng bantay",
-    "back": "Bumalik"
+    "back": "Bumalik",
+    "save": "I-save",
+    "cancel": "Kanselahin",
+    "search": "Hanapin",
+    "all": "Lahat",
+    "optional": "opsyonal"
   },
   "auth": {
     "adminSignIn": "Login ng may-ari",
@@ -38,13 +43,77 @@
   "sales": {
     "title": "Benta",
     "change": "Sukli",
-    "payment": "Bayad"
+    "payment": "Bayad",
+    "searchProducts": "Hanapin ang paninda",
+    "todayCount": "Benta ngayon: {{count}}",
+    "noProducts": "Wala pang paninda. Magdagdag sa Paninda.",
+    "inCart": "{{count}} sa cart",
+    "items": "Item: {{count}}",
+    "pay": "Bayaran",
+    "checkout": "Bayad",
+    "total": "Kabuuan",
+    "cash": "Cash",
+    "gcash": "GCash",
+    "maya": "Maya",
+    "utang": "Utang",
+    "utangSoon": "Sa Phase 3 pa ang utang.",
+    "moneyGiven": "Ibinayad ng customer",
+    "exact": "Eksakto",
+    "short": "Kulang ng {{amount}}",
+    "finish": "Tapusin ang benta",
+    "recorded": "Naitala ang benta",
+    "newSale": "Bagong benta",
+    "cartEmpty": "Wala pang laman ang cart.",
+    "clearCart": "Alisin lahat",
+    "addOne": "Dagdagan ng isang {{name}}",
+    "removeOne": "Bawasan ng isang {{name}}",
+    "addPack": "+1 {{pack}}",
+    "sellAs": "Ibenta nang"
   },
   "products": {
-    "title": "Paninda"
+    "title": "Paninda",
+    "new": "Bagong paninda",
+    "edit": "I-edit ang paninda",
+    "name": "Pangalan ng paninda",
+    "category": "Kategorya",
+    "noCategory": "Wala",
+    "unit": "Unit na binebenta",
+    "unitHint": "hal. piraso, sachet, stick, ¼ kilo",
+    "price": "Presyo kada {{unit}}",
+    "pack": "Ibinebenta rin nang pakete",
+    "packName": "Pangalan ng pakete (kaha, tie…)",
+    "packSize": "Ilang {{unit}} sa isang pakete",
+    "packPrice": "Presyo ng pakete",
+    "lowStockAt": "Babalaan ako kapag ang stock ay",
+    "cost": "Average na puhunan kada {{unit}}",
+    "profitPer": "Tubo kada {{unit}}",
+    "margin": "Margin {{pct}}%",
+    "noCost": "Lalabas ang tubo pagkatapos maitala ang unang bagong dating.",
+    "pendingNote": "Ang may-ari ang maglalagay ng presyo bago ito maibenta.",
+    "pending": "Wala pang presyo",
+    "approve": "I-save at simulang ibenta",
+    "archive": "Itigil ang pagbenta nito",
+    "stockIn": "Bagong dating",
+    "inStock": "{{count}} {{unit}} ang stock",
+    "none": "Walang nakitang paninda.",
+    "nameRequired": "Ilagay ang pangalan.",
+    "unitRequired": "Ilagay ang unit na binebenta.",
+    "badAmount": "Maglagay ng halaga gaya ng 12.50.",
+    "badWhole": "Buong numero lang.",
+    "priceRequired": "Ilagay ang presyo.",
+    "packIncomplete": "Kailangan ng pakete ang pangalan, 2 pataas ang laman, at presyo."
   },
   "stock": {
-    "lowStock": "Paubos na"
+    "lowStock": "Paubos na",
+    "out": "Ubos na",
+    "pickProduct": "Anong paninda ang dumating?",
+    "qty": "Ilan ang dumating?",
+    "equals": "= {{count}} {{unit}}",
+    "totalCost": "Kabuuang binayad (mula sa resibo)",
+    "supplier": "Supplier",
+    "save": "Idagdag sa stock",
+    "saved": "{{count}} {{unit}} na ang stock.",
+    "change": "Palitan ang paninda"
   },
   "services": {
     "title": "Serbisyo"
@@ -65,7 +134,18 @@
     "title": "Ulat",
     "grossProfit": "Tubo",
     "cogs": "Puhunan",
-    "netProfit": "Malinis na Kita"
+    "netProfit": "Malinis na Kita",
+    "sales": "Benta",
+    "salesCount": "Benta: {{count}}",
+    "margin": "Margin",
+    "byPayment": "Ayon sa bayad",
+    "top": "Top 5 sa tubo",
+    "sold": "Nabenta: {{count}}",
+    "noSales": "Walang benta sa araw na ito.",
+    "today": "Ngayon",
+    "prevDay": "Nakaraang araw",
+    "nextDay": "Susunod na araw",
+    "laterPhase": "Sa Phase 3 ang serbisyo, gastos at malinis na kita."
   },
   "settings": {
     "title": "Settings",
@@ -80,5 +160,16 @@
     "storePhoneSetUp": "Gawing phone ng tindahan",
     "storePhoneForget": "Huwag nang gamitin bilang phone ng tindahan",
     "deviceName": "Phone ng tindahan"
+  },
+  "errors": {
+    "insufficient_stock": "Kulang ang stock ng isa sa mga paninda.",
+    "amount_too_low": "Kulang ang ibinayad.",
+    "product_unavailable": "Hindi na maibebenta ang isang paninda. Alisin ito at subukan ulit.",
+    "not_sold_by_pack": "Hindi ibinebenta nang pakete ang paninda na iyan.",
+    "invalid_qty": "Tingnan ulit ang dami.",
+    "invalid_amount": "Tingnan ulit ang halaga.",
+    "invalid_cart": "Walang laman ang cart.",
+    "admin_only": "Ang may-ari lang ang makakakita nito.",
+    "duplicate": "Mayroon na niyan."
   }
 }

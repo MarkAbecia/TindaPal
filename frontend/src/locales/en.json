@@ -11,7 +11,12 @@
     "retry": "Try again",
     "signOut": "Sign out",
     "switchUser": "Switch user",
-    "back": "Back"
+    "back": "Back",
+    "save": "Save",
+    "cancel": "Cancel",
+    "search": "Search",
+    "all": "All",
+    "optional": "optional"
   },
   "auth": {
     "adminSignIn": "Owner sign in",
@@ -38,13 +43,77 @@
   "sales": {
     "title": "Sales",
     "change": "Change",
-    "payment": "Payment"
+    "payment": "Payment",
+    "searchProducts": "Search products",
+    "todayCount": "Sales today: {{count}}",
+    "noProducts": "No products to sell yet. Add them in Products.",
+    "inCart": "{{count}} in cart",
+    "items": "Items: {{count}}",
+    "pay": "Pay",
+    "checkout": "Payment",
+    "total": "Total",
+    "cash": "Cash",
+    "gcash": "GCash",
+    "maya": "Maya",
+    "utang": "Credit",
+    "utangSoon": "Credit (utang) arrives in Phase 3.",
+    "moneyGiven": "Money given",
+    "exact": "Exact",
+    "short": "Short by {{amount}}",
+    "finish": "Finish sale",
+    "recorded": "Sale recorded",
+    "newSale": "New sale",
+    "cartEmpty": "The cart is empty.",
+    "clearCart": "Clear cart",
+    "addOne": "Add one {{name}}",
+    "removeOne": "Remove one {{name}}",
+    "addPack": "+1 {{pack}}",
+    "sellAs": "Sell by"
   },
   "products": {
-    "title": "Products"
+    "title": "Products",
+    "new": "New product",
+    "edit": "Edit product",
+    "name": "Product name",
+    "category": "Category",
+    "noCategory": "None",
+    "unit": "Selling unit",
+    "unitHint": "e.g. piraso, sachet, stick, ¼ kilo",
+    "price": "Price per {{unit}}",
+    "pack": "Sold by the pack too",
+    "packName": "Pack name (kaha, tie…)",
+    "packSize": "{{unit}} per pack",
+    "packPrice": "Pack price",
+    "lowStockAt": "Warn me when stock is down to",
+    "cost": "Average cost per {{unit}}",
+    "profitPer": "Profit per {{unit}}",
+    "margin": "Margin {{pct}}%",
+    "noCost": "Profit shows after the first delivery is recorded.",
+    "pendingNote": "The owner sets the price before this can be sold.",
+    "pending": "Needs a price",
+    "approve": "Save and start selling",
+    "archive": "Stop selling this",
+    "stockIn": "New delivery",
+    "inStock": "{{count}} {{unit}} in stock",
+    "none": "No products found.",
+    "nameRequired": "Enter a name.",
+    "unitRequired": "Enter the selling unit.",
+    "badAmount": "Enter an amount like 12.50.",
+    "badWhole": "Enter a whole number.",
+    "priceRequired": "Enter the price.",
+    "packIncomplete": "A pack needs a name, at least 2 per pack, and a price."
   },
   "stock": {
-    "lowStock": "Low stock"
+    "lowStock": "Low stock",
+    "out": "Out of stock",
+    "pickProduct": "Which product arrived?",
+    "qty": "How many arrived?",
+    "equals": "= {{count}} {{unit}}",
+    "totalCost": "Total paid (from the receipt)",
+    "supplier": "Supplier",
+    "save": "Add to stock",
+    "saved": "Stock is now {{count}} {{unit}}.",
+    "change": "Change product"
   },
   "services": {
     "title": "Services"
@@ -65,7 +134,18 @@
     "title": "Reports",
     "grossProfit": "Gross profit",
     "cogs": "Cost of goods",
-    "netProfit": "Net profit"
+    "netProfit": "Net profit",
+    "sales": "Sales",
+    "salesCount": "Sales: {{count}}",
+    "margin": "Margin",
+    "byPayment": "By payment",
+    "top": "Top 5 by profit",
+    "sold": "Sold: {{count}}",
+    "noSales": "No sales on this day.",
+    "today": "Today",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "laterPhase": "Services, expenses and net profit arrive in Phase 3."
   },
   "settings": {
     "title": "Settings",
@@ -80,5 +160,16 @@
     "storePhoneSetUp": "Make this the store phone",
     "storePhoneForget": "Stop using as store phone",
     "deviceName": "Store phone"
+  },
+  "errors": {
+    "insufficient_stock": "Not enough stock for one of the items.",
+    "amount_too_low": "The money given is less than the total.",
+    "product_unavailable": "One item can no longer be sold. Remove it and try again.",
+    "not_sold_by_pack": "That item is not sold by the pack.",
+    "invalid_qty": "Check the quantity.",
+    "invalid_amount": "Check the amount.",
+    "invalid_cart": "The cart is empty.",
+    "admin_only": "Only the owner can see this.",
+    "duplicate": "That already exists."
   }
 }
