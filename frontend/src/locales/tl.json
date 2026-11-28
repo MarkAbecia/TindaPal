@@ -56,7 +56,6 @@
     "gcash": "GCash",
     "maya": "Maya",
     "utang": "Utang",
-    "utangSoon": "Sa Phase 3 pa ang utang.",
     "moneyGiven": "Ibinayad ng customer",
     "exact": "Eksakto",
     "short": "Kulang ng {{amount}}",
@@ -68,7 +67,19 @@
     "addOne": "Dagdagan ng isang {{name}}",
     "removeOne": "Bawasan ng isang {{name}}",
     "addPack": "+1 {{pack}}",
-    "sellAs": "Ibenta nang"
+    "sellAs": "Ibenta nang",
+    "changeCustomer": "Palitan",
+    "utangAfter": "Utang pagkatapos nito: {{amount}}",
+    "overLimitWarn": "Lampas na sa limit na {{limit}}. Tanungin ang may-ari kung di sigurado.",
+    "whoOwes": "Sino ang uutang?",
+    "onCredit": "Nailista sa utang ng customer.",
+    "todaySales": "Benta ngayon",
+    "voidHint": "Mali ang benta? I-tap para i-void. Saka i-benta ulit.",
+    "voided": "Na-void",
+    "voidRequested": "Hinihintay ang may-ari",
+    "voidReason": "Dahilan",
+    "voidNow": "I-void ang benta",
+    "askVoid": "Ipa-void sa may-ari"
   },
   "products": {
     "title": "Paninda",
@@ -125,10 +136,51 @@
     "budget": "Nakalaang Pondo"
   },
   "utang": {
-    "title": "Utang"
+    "title": "Utang",
+    "name": "Pangalan",
+    "phone": "Numero ng cellphone",
+    "phoneHint": "Huling 4 na numero lang ang itatabi.",
+    "phoneBad": "Ilagay ang kahit 4 na numero.",
+    "creditLimit": "Limit ng utang (₱)",
+    "creditLimitHint": "Iwanang blangko kung walang limit.",
+    "newCustomer": "Bagong customer",
+    "totalOwed": "Kabuuang utang: {{amount}}",
+    "none": "Wala pang customer.",
+    "daysOld": "Araw na di bayad: {{count}}",
+    "overLimit": "Lampas sa limit",
+    "balance": "Balanse",
+    "noLimit": "Walang limit",
+    "limitIs": "Limit: {{amount}}",
+    "pay": "Bayad",
+    "amount": "Halagang binayad",
+    "payAll": "Buong balanse",
+    "recordPayment": "Itala ang bayad",
+    "remind": "Magpadala ng paalala",
+    "reminderText": "Hi {{name}}! Paalala lang po: ang utang n’yo sa tindahan ay {{amount}}. Salamat po!",
+    "editLimit": "Palitan ang limit",
+    "history": "Kasaysayan",
+    "noHistory": "Wala pa.",
+    "took": "Umutang",
+    "paid": "Nagbayad"
   },
   "expenses": {
-    "title": "Gastos"
+    "title": "Gastos",
+    "categories": {
+      "kuryente": "Kuryente",
+      "tubig": "Tubig",
+      "renta": "Renta",
+      "pamasahe": "Pamasahe",
+      "sira_expired": "Sira/Expired",
+      "nawala": "Nawala",
+      "iba_pa": "Iba pa"
+    },
+    "amount": "Halaga (₱)",
+    "note": "Tala",
+    "fromDrawer": "Kinuha sa kaha",
+    "notFromDrawer": "Hindi galing sa kaha",
+    "add": "Idagdag ang gastos",
+    "none": "Walang gastos sa araw na ito.",
+    "delete": "Burahin ang gastos"
   },
   "reports": {
     "title": "Ulat",
@@ -145,7 +197,8 @@
     "today": "Ngayon",
     "prevDay": "Nakaraang araw",
     "nextDay": "Susunod na araw",
-    "laterPhase": "Sa Phase 3 ang serbisyo, gastos at malinis na kita."
+    "laterPhase": "Sa susunod na update ang serbisyo (GCash, Maya, load).",
+    "expenses": "Gastos"
   },
   "settings": {
     "title": "Settings",
@@ -162,7 +215,7 @@
     "deviceName": "Phone ng tindahan"
   },
   "errors": {
-    "insufficient_stock": "Kulang ang stock ng isa sa mga paninda.",
+    "insufficient_stock": "Kulang ang stock: {{name}}.",
     "amount_too_low": "Kulang ang ibinayad.",
     "product_unavailable": "Hindi na maibebenta ang isang paninda. Alisin ito at subukan ulit.",
     "not_sold_by_pack": "Hindi ibinebenta nang pakete ang paninda na iyan.",
@@ -170,6 +223,42 @@
     "invalid_amount": "Tingnan ulit ang halaga.",
     "invalid_cart": "Walang laman ang cart.",
     "admin_only": "Ang may-ari lang ang makakakita nito.",
-    "duplicate": "Mayroon na niyan."
+    "duplicate": "Mayroon na niyan.",
+    "customer_required": "Piliin ang customer na uutang.",
+    "customer_unavailable": "Hindi na makita ang customer na iyon.",
+    "payment_exceeds_balance": "Mas malaki ang bayad kaysa sa balanse.",
+    "invalid_payment": "Piliin kung paano nagbayad.",
+    "sale_unavailable": "Hindi na mababago ang bentang iyon.",
+    "utang_already_paid": "May bayad na ang bahagi ng utang na ito. Ayusin muna sa customer.",
+    "adjustment_unavailable": "Napagpasyahan na ang hiling na iyon."
+  },
+  "approvals": {
+    "title": "Mga hiling",
+    "voids": "Hiling na i-void",
+    "adjustments": "Pagbabago sa stock",
+    "none": "Walang naghihintay.",
+    "approve": "Aprubahan",
+    "reject": "Tanggihan",
+    "waiting": "Naghihintay na hiling: {{count}}"
+  },
+  "adjust": {
+    "title": "Ayusin ang stock",
+    "inStock": "Natitira: {{count}} {{unit}}",
+    "less": "Bawasan",
+    "more": "Dagdagan",
+    "qty": "Ilan ({{unit}})",
+    "reason": "Dahilan",
+    "reasons": {
+      "sira": "Sira",
+      "expired": "Expired",
+      "nawala": "Nawala",
+      "recount": "Bilang ulit"
+    },
+    "note": "Tala",
+    "lossHint": "Ang binawas ay itatala bilang gastos sa average na puhunan.",
+    "applied": "Na-update ang stock.",
+    "sent": "Naipadala sa may-ari para aprubahan.",
+    "save": "I-save",
+    "ask": "Ipadala sa may-ari"
   }
 }

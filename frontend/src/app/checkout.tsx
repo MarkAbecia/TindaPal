@@ -8,8 +8,11 @@ import { Button, Chip, ChipRow, ErrorText, Field, Text } from '@/components/ui';
 import { useProducts } from '@/features/products/api';
 import { type Payment, recordSale } from '@/features/sales/api';
 import { canSellPack, cartTotal, lineTotal, sukli, useCart } from '@/features/sales/cart';
+import { useCustomers } from '@/features/utang/api';
+import { CustomerForm } from '@/features/utang/CustomerForm';
+import { overLimit } from '@/features/utang/logic';
 import { type Centavos, formatPHP, fromCentavos, parsePesos } from '@/lib/money';
-import { dbErrorKey } from '@/lib/supabase';
+import { dbErrorKey, dbErrorName } from '@/lib/supabase';
 import { palette } from '@/lib/theme';
 
 const BILLS = [20, 50, 100, 200, 500, 1000];
@@ -23,8 +26,12 @@ export default function Checkout() {
   const [payment, setPayment] = useState<Payment>('cash');
   const [given, setGiven] = useState('');
   // an error belongs to the cart it was raised for: editing the cart hides it
-  const [failure, setFailure] = useState<{ key: string; lines: typeof lines } | null>(null);
-  const error = failure?.lines === lines ? failure.key : null;
+  const [failure, setFailure] = useState<{ key: string; name: string; lines: typeof lines } | null>(null);
+  const error = failure?.lines === lines ? failure : null;
+  const customers = useCustomers();
+  const [customerId, setCustomerId] = useState<string | null>(null);
+  const [customerQuery, setCustomerQuery] = useState('');
+  const [addingCustomer, setAddingCustomer] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Centavos | null>(null);
 
@@ -35,12 +42,20 @@ export default function Checkout() {
         <Text weight="heading" className="text-3xl">
           {t('sales.recorded')}
         </Text>
-        <Text weight="semibold" className="text-xl text-muted">
-          {t('sales.change')}
-        </Text>
-        <Text weight="heading" accessibilityLiveRegion="polite" className="text-6xl leading-[72px] text-brand-ink">
-          {formatPHP(done)}
-        </Text>
+        {payment === 'utang' ? (
+          <Text weight="semibold" accessibilityLiveRegion="polite" className="text-center text-xl text-muted">
+            {t('sales.onCredit')}
+          </Text>
+        ) : (
+          <>
+            <Text weight="semibold" className="text-xl text-muted">
+              {t('sales.change')}
+            </Text>
+            <Text weight="heading" accessibilityLiveRegion="polite" className="text-6xl leading-[72px] text-brand-ink">
+              {formatPHP(done)}
+            </Text>
+          </>
+        )}
         <View className="w-full">
           <Button icon="cart-outline" label={t('sales.newSale')} onPress={leave} />
         </View>
@@ -51,16 +66,26 @@ export default function Checkout() {
   const total = cartTotal(lines, products);
   const paid = payment === 'cash' ? (given.trim() ? parsePesos(given) : null) : total;
   const change = sukli(paid, total);
+  const customer = customers.data?.find((c) => c.id === customerId);
+  const q = customerQuery.trim().toLowerCase();
+  const matches = (customers.data ?? []).filter((c) => c.name.toLowerCase().includes(q)).slice(0, 6);
+  const ready = payment === 'utang' ? !!customer : change !== null;
 
   const finish = async () => {
     setFailure(null);
     setBusy(true);
     try {
-      const result = await recordSale(clientId, payment, lines, payment === 'cash' ? paid : null);
+      const result = await recordSale(
+        clientId,
+        payment,
+        lines,
+        payment === 'cash' ? paid : null,
+        payment === 'utang' ? customerId : null,
+      );
       setDone(result.change);
       clear(); // new client id: the next sale is a new sale
     } catch (e) {
-      setFailure({ key: dbErrorKey(e), lines });
+      setFailure({ key: dbErrorKey(e), name: dbErrorName(e), lines });
     } finally {
       setBusy(false);
     }
@@ -129,13 +154,67 @@ export default function Checkout() {
             {t('sales.payment')}
           </Text>
           <View className="flex-row flex-wrap gap-2">
-            {(['cash', 'gcash', 'maya'] as const).map((m) => (
+            {(['cash', 'gcash', 'maya', 'utang'] as const).map((m) => (
               <Chip key={m} label={t(`sales.${m}`)} selected={payment === m} onPress={() => setPayment(m)} />
             ))}
-            <Chip label={t('sales.utang')} selected={false} disabled onPress={() => {}} />
           </View>
-          <Text className="text-sm text-muted">{t('sales.utangSoon')}</Text>
         </View>
+
+        {payment === 'utang' &&
+          (addingCustomer ? (
+            <CustomerForm
+              onCancel={() => setAddingCustomer(false)}
+              onSaved={(id) => {
+                setCustomerId(id);
+                setAddingCustomer(false);
+              }}
+            />
+          ) : customer ? (
+            <View className="gap-2 rounded-2xl border-2 border-brand bg-card p-3">
+              <View className="flex-row items-center justify-between gap-2">
+                <Text weight="bold" className="shrink text-lg">
+                  {customer.name}
+                </Text>
+                <Chip label={t('sales.changeCustomer')} selected={false} onPress={() => setCustomerId(null)} />
+              </View>
+              <Text className="text-base text-muted">
+                {t('sales.utangAfter', { amount: formatPHP(customer.balance + total) })}
+              </Text>
+              {overLimit(customer.balance, customer.creditLimit, total) && (
+                <Text weight="bold" accessibilityLiveRegion="polite" className="text-base text-danger-ink">
+                  {t('sales.overLimitWarn', { limit: formatPHP(customer.creditLimit ?? 0) })}
+                </Text>
+              )}
+            </View>
+          ) : (
+            <View className="gap-2">
+              <Field
+                label={t('sales.whoOwes')}
+                value={customerQuery}
+                onChangeText={setCustomerQuery}
+                placeholder={t('common.search')}
+              />
+              {matches.map((c) => (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="button"
+                  onPress={() => setCustomerId(c.id)}
+                  className="min-h-[56px] flex-row items-center justify-between rounded-2xl border border-line bg-card px-4 active:bg-surface"
+                >
+                  <Text weight="semibold" className="shrink text-lg">
+                    {c.name}
+                  </Text>
+                  <Text className="text-base text-muted">{formatPHP(c.balance)}</Text>
+                </Pressable>
+              ))}
+              <Button
+                variant="secondary"
+                icon="person-add-outline"
+                label={t('utang.newCustomer')}
+                onPress={() => setAddingCustomer(true)}
+              />
+            </View>
+          ))}
 
         {payment === 'cash' && (
           <View className="gap-3">
@@ -173,8 +252,8 @@ export default function Checkout() {
           </View>
         )}
 
-        {error && <ErrorText>{t(error)}</ErrorText>}
-        <Button icon="checkmark" label={t('sales.finish')} onPress={finish} busy={busy} disabled={change === null} />
+        {error && <ErrorText>{t(error.key, { name: error.name })}</ErrorText>}
+        <Button icon="checkmark" label={t('sales.finish')} onPress={finish} busy={busy} disabled={!ready} />
         <Button
           variant="secondary"
           label={t('sales.clearCart')}

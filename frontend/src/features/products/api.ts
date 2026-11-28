@@ -148,3 +148,53 @@ export async function recordStockIn(productId: string, qty: number, totalCost: C
   );
   return (data as { stock_qty: number }[])[0].stock_qty;
 }
+
+export type AdjustReason = 'sira' | 'expired' | 'nawala' | 'recount';
+
+/** Bantay: waits for the owner. Owner: applied at once (a loss becomes an expense). */
+export async function requestAdjustment(productId: string, qtyChange: number, reason: AdjustReason, note: string) {
+  const { error } = await supabase.rpc('request_adjustment', {
+    p_product_id: productId,
+    p_qty_change: qtyChange,
+    p_reason: reason,
+    p_note: note || null,
+  });
+  if (error) throw error;
+  await refreshAfterAdjustment();
+}
+
+export async function decideAdjustment(id: string, approve: boolean) {
+  const { error } = await supabase.rpc('decide_adjustment', { p_adjustment_id: id, p_approve: approve });
+  if (error) throw error;
+  await refreshAfterAdjustment();
+}
+
+const refreshAfterAdjustment = () =>
+  Promise.all(
+    ['products', 'approvals', 'daily-summary', 'expenses'].map((key) =>
+      queryClient.invalidateQueries({ queryKey: [key] }),
+    ),
+  );
+
+export type PendingAdjustment = { id: string; product: string; qtyChange: number; reason: AdjustReason; note: string | null };
+
+export function usePendingAdjustments() {
+  return useQuery({
+    queryKey: ['approvals', 'adjustments'],
+    queryFn: async (): Promise<PendingAdjustment[]> => {
+      const { data, error } = await supabase
+        .from('stock_adjustments')
+        .select('id, qty_change, reason, note, products(name)')
+        .eq('status', 'pending')
+        .order('created_at');
+      if (error) throw error;
+      return data.map((a) => ({
+        id: a.id,
+        product: (a.products as unknown as { name: string }).name,
+        qtyChange: a.qty_change,
+        reason: a.reason,
+        note: a.note,
+      }));
+    },
+  });
+}

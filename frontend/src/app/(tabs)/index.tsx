@@ -51,7 +51,16 @@ export default function Benta() {
           ]}
         />
         {todayCount.data !== undefined && (
-          <Text className="text-sm text-muted">{t('sales.todayCount', { count: todayCount.data })}</Text>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push('/sales')}
+            className="min-h-[48px] flex-row items-center gap-1 self-start"
+          >
+            <Text weight="semibold" className="text-base text-brand-ink">
+              {t('sales.todayCount', { count: todayCount.data })}
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={palette.brandInk} />
+          </Pressable>
         )}
       </View>
 

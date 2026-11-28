@@ -56,7 +56,6 @@
     "gcash": "GCash",
     "maya": "Maya",
     "utang": "Credit",
-    "utangSoon": "Credit (utang) arrives in Phase 3.",
     "moneyGiven": "Money given",
     "exact": "Exact",
     "short": "Short by {{amount}}",
@@ -68,7 +67,19 @@
     "addOne": "Add one {{name}}",
     "removeOne": "Remove one {{name}}",
     "addPack": "+1 {{pack}}",
-    "sellAs": "Sell by"
+    "sellAs": "Sell by",
+    "changeCustomer": "Change",
+    "utangAfter": "Utang after this sale: {{amount}}",
+    "overLimitWarn": "Over the credit limit of {{limit}}. Ask the owner if unsure.",
+    "whoOwes": "Who is buying on credit?",
+    "onCredit": "Added to the customer’s utang.",
+    "todaySales": "Sales today",
+    "voidHint": "Wrong sale? Tap it to void. Then ring it up again.",
+    "voided": "Voided",
+    "voidRequested": "Waiting for the owner",
+    "voidReason": "Reason",
+    "voidNow": "Void sale",
+    "askVoid": "Ask the owner to void"
   },
   "products": {
     "title": "Products",
@@ -125,10 +136,51 @@
     "budget": "Allocated budget"
   },
   "utang": {
-    "title": "Credit"
+    "title": "Credit",
+    "name": "Name",
+    "phone": "Mobile number",
+    "phoneHint": "Only the last 4 digits are saved.",
+    "phoneBad": "Enter at least 4 digits.",
+    "creditLimit": "Credit limit (₱)",
+    "creditLimitHint": "Leave blank for no limit.",
+    "newCustomer": "New customer",
+    "totalOwed": "Total utang: {{amount}}",
+    "none": "No customers yet.",
+    "daysOld": "Unpaid days: {{count}}",
+    "overLimit": "Over limit",
+    "balance": "Balance",
+    "noLimit": "No credit limit",
+    "limitIs": "Credit limit: {{amount}}",
+    "pay": "Payment",
+    "amount": "Amount paid",
+    "payAll": "Full balance",
+    "recordPayment": "Record payment",
+    "remind": "Send a reminder",
+    "reminderText": "Hi {{name}}! A friendly reminder: your utang at the store is {{amount}}. Thank you!",
+    "editLimit": "Change credit limit",
+    "history": "History",
+    "noHistory": "Nothing yet.",
+    "took": "Utang",
+    "paid": "Paid"
   },
   "expenses": {
-    "title": "Expenses"
+    "title": "Expenses",
+    "categories": {
+      "kuryente": "Electricity",
+      "tubig": "Water",
+      "renta": "Rent",
+      "pamasahe": "Fare",
+      "sira_expired": "Damaged/Expired",
+      "nawala": "Missing",
+      "iba_pa": "Other"
+    },
+    "amount": "Amount (₱)",
+    "note": "Note",
+    "fromDrawer": "Paid from the drawer",
+    "notFromDrawer": "Not from the drawer",
+    "add": "Add expense",
+    "none": "No expenses for this day.",
+    "delete": "Delete expense"
   },
   "reports": {
     "title": "Reports",
@@ -145,7 +197,8 @@
     "today": "Today",
     "prevDay": "Previous day",
     "nextDay": "Next day",
-    "laterPhase": "Services, expenses and net profit arrive in Phase 3."
+    "laterPhase": "Services (GCash, Maya, load) arrive in the next update.",
+    "expenses": "Expenses"
   },
   "settings": {
     "title": "Settings",
@@ -162,7 +215,7 @@
     "deviceName": "Store phone"
   },
   "errors": {
-    "insufficient_stock": "Not enough stock for one of the items.",
+    "insufficient_stock": "Not enough stock: {{name}}.",
     "amount_too_low": "The money given is less than the total.",
     "product_unavailable": "One item can no longer be sold. Remove it and try again.",
     "not_sold_by_pack": "That item is not sold by the pack.",
@@ -170,6 +223,42 @@
     "invalid_amount": "Check the amount.",
     "invalid_cart": "The cart is empty.",
     "admin_only": "Only the owner can see this.",
-    "duplicate": "That already exists."
+    "duplicate": "That already exists.",
+    "customer_required": "Pick the customer for this utang.",
+    "customer_unavailable": "That customer can no longer be found.",
+    "payment_exceeds_balance": "The payment is more than the balance.",
+    "invalid_payment": "Pick how they paid.",
+    "sale_unavailable": "That sale can no longer be changed.",
+    "utang_already_paid": "Part of this utang is already paid. Settle it with the customer first.",
+    "adjustment_unavailable": "That request was already decided."
+  },
+  "approvals": {
+    "title": "Requests",
+    "voids": "Void requests",
+    "adjustments": "Stock changes",
+    "none": "Nothing waiting.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "waiting": "Requests waiting: {{count}}"
+  },
+  "adjust": {
+    "title": "Adjust stock",
+    "inStock": "In stock: {{count}} {{unit}}",
+    "less": "Remove",
+    "more": "Add",
+    "qty": "How many ({{unit}})",
+    "reason": "Reason",
+    "reasons": {
+      "sira": "Damaged",
+      "expired": "Expired",
+      "nawala": "Missing",
+      "recount": "Recount"
+    },
+    "note": "Note",
+    "lossHint": "Removed stock is recorded as an expense at its average cost.",
+    "applied": "Stock updated.",
+    "sent": "Sent to the owner for approval.",
+    "save": "Save change",
+    "ask": "Send to the owner"
   }
 }

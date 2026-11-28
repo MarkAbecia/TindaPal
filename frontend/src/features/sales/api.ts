@@ -1,27 +1,37 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { manilaDate } from '@/lib/dates';
 import { type Centavos, dbCentavos, fromCentavos } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import { queryClient } from '@/stores/session';
 
 import type { CartLine } from './cart';
 
-export type Payment = 'cash' | 'gcash' | 'maya';
+export type Payment = 'cash' | 'gcash' | 'maya' | 'utang';
+
+// every screen that shows money or stock: refetch after anything moves it
+const MONEY_KEYS = ['products', 'today-sales-count', 'today-sales', 'daily-summary', 'top-products', 'approvals'];
+
+export const refresh = (...keys: string[]) =>
+  Promise.all([...MONEY_KEYS, ...keys].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 
 /** The database prices the sale; the phone only sends what and how many. */
-export async function recordSale(clientId: string, payment: Payment, lines: CartLine[], paid: Centavos | null) {
+export async function recordSale(
+  clientId: string,
+  payment: Payment,
+  lines: CartLine[],
+  paid: Centavos | null,
+  customerId: string | null = null,
+) {
   const { data, error } = await supabase.rpc('record_sale', {
     p_client_id: clientId,
     p_payment: payment,
     p_items: lines.map((l) => ({ product_id: l.productId, qty: l.qty, as: l.as })),
     p_amount_paid: paid === null ? null : fromCentavos(paid),
+    p_customer_id: customerId,
   });
   if (error) throw error;
-  await Promise.all(
-    ['products', 'today-sales-count', 'daily-summary', 'top-products'].map((key) =>
-      queryClient.invalidateQueries({ queryKey: [key] }),
-    ),
-  );
+  await refresh('customers', 'customer-history');
   const row = (data as { total: number; change_due: number }[])[0];
   return { total: dbCentavos(row.total), change: dbCentavos(row.change_due) };
 }
@@ -37,6 +47,69 @@ export function useTodaySalesCount() {
   });
 }
 
+export type SaleHeader = {
+  id: string;
+  soldAt: string;
+  payment: Payment;
+  total: Centavos;
+  status: 'ok' | 'void';
+  customer: string | null;
+  voidReason: string | null;
+  voidRequested: boolean;
+};
+
+/** Sale headers (no cost): the bantay sees these too. `requestedOnly` = waiting for the owner. */
+export function useSales(opts: { day?: string; requestedOnly?: boolean }) {
+  return useQuery({
+    queryKey: [opts.requestedOnly ? 'approvals' : 'today-sales', 'sales', opts.day ?? null],
+    queryFn: async (): Promise<SaleHeader[]> => {
+      let q = supabase
+        .from('sales')
+        .select('id, sold_at, payment_method, total, status, void_reason, void_requested_at, customers(name)')
+        .order('sold_at', { ascending: false })
+        .limit(200);
+      if (opts.requestedOnly) q = q.eq('status', 'ok').not('void_requested_at', 'is', null);
+      if (opts.day) {
+        const next = new Date(Date.parse(`${opts.day}T00:00:00+08:00`) + 86_400_000).toISOString();
+        q = q.gte('sold_at', `${opts.day}T00:00:00+08:00`).lt('sold_at', next);
+      }
+      const { data, error } = await q;
+      if (error) throw error;
+      return data.map((s) => ({
+        id: s.id,
+        soldAt: s.sold_at,
+        payment: s.payment_method,
+        total: dbCentavos(s.total),
+        status: s.status,
+        customer: (s.customers as unknown as { name: string } | null)?.name ?? null,
+        voidReason: s.void_reason,
+        voidRequested: s.void_requested_at !== null,
+      }));
+    },
+  });
+}
+
+export const useTodaySales = () => useSales({ day: manilaDate() });
+
+/** Bantay: ask the owner. Owner: void now (stock back, off the report). */
+export async function requestVoid(saleId: string, reason: string) {
+  const { error } = await supabase.rpc('request_void', { p_sale_id: saleId, p_reason: reason });
+  if (error) throw error;
+  await refresh();
+}
+
+export async function voidSale(saleId: string, reason: string | null = null) {
+  const { error } = await supabase.rpc('void_sale', { p_sale_id: saleId, p_reason: reason });
+  if (error) throw error;
+  await refresh('customers', 'customer-history');
+}
+
+export async function rejectVoid(saleId: string) {
+  const { error } = await supabase.rpc('reject_void', { p_sale_id: saleId });
+  if (error) throw error;
+  await refresh();
+}
+
 export type DailySummary = {
   salesCount: number;
   gross: Centavos;
@@ -44,6 +117,8 @@ export type DailySummary = {
   profit: Centavos;
   marginPct: number | null;
   byPayment: Record<Payment, Centavos>;
+  expenses: Centavos;
+  netProfit: Centavos;
 };
 
 /** Admin only: the database refuses encoders. `day` is a Manila YYYY-MM-DD. */
@@ -61,7 +136,9 @@ export function useDailySummary(day: string) {
         cost: c('cost'),
         profit: c('profit'),
         marginPct: r.margin_pct,
-        byPayment: { cash: c('cash'), gcash: c('gcash'), maya: c('maya') },
+        byPayment: { cash: c('cash'), gcash: c('gcash'), maya: c('maya'), utang: c('utang') },
+        expenses: c('expenses'),
+        netProfit: c('net_profit'),
       };
     },
   });

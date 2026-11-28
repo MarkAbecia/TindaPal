@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { Button, ErrorText, Text } from '@/components/ui';
 import { useProfile } from '@/features/profile/api';
-import { useDailySummary, useTopProducts } from '@/features/sales/api';
+import { usePendingAdjustments } from '@/features/products/api';
+import { useDailySummary, useSales, useTopProducts } from '@/features/sales/api';
 import { addDays, manilaDate } from '@/lib/dates';
 import { currentLanguage } from '@/lib/i18n';
 import { formatPHP } from '@/lib/money';
@@ -24,6 +25,7 @@ function DailyReport() {
   const [day, setDay] = useState(today);
   const summary = useDailySummary(day);
   const top = useTopProducts(day);
+  const pending = (useSales({ requestedOnly: true }).data?.length ?? 0) + (usePendingAdjustments().data?.length ?? 0);
   // noon UTC of a Manila calendar day is that same day in UTC: format it as UTC
   const label =
     day === today
@@ -37,6 +39,17 @@ function DailyReport() {
 
   return (
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="gap-4 p-4 pb-10">
+      {pending > 0 && (
+        <Button icon="alert-circle-outline" label={t('approvals.waiting', { count: pending })} onPress={() => router.push('/approvals')} />
+      )}
+      <View className="flex-row gap-3">
+        <View className="flex-1">
+          <Button variant="secondary" icon="receipt-outline" label={t('expenses.title')} onPress={() => router.push(`/expenses?day=${day}`)} />
+        </View>
+        <View className="flex-1">
+          <Button variant="secondary" icon="list-outline" label={t('sales.todaySales')} onPress={() => router.push('/sales')} />
+        </View>
+      </View>
       <View className="flex-row items-center justify-between">
         <DayButton icon="chevron-back" label={t('reports.prevDay')} onPress={() => setDay(addDays(day, -1))} />
         <Text weight="heading" className="text-2xl">
@@ -57,7 +70,7 @@ function DailyReport() {
           <ErrorText>{t('common.error')}</ErrorText>
           <Button label={t('common.retry')} onPress={() => summary.refetch()} />
         </>
-      ) : summary.data.salesCount === 0 ? (
+      ) : summary.data.salesCount === 0 && summary.data.expenses === 0 ? (
         <Text className="mt-6 text-center text-lg text-muted">{t('reports.noSales')}</Text>
       ) : (
         <>
@@ -80,13 +93,26 @@ function DailyReport() {
               {t('reports.margin')} {summary.data.marginPct ?? 0}% ·{' '}
               {t('reports.salesCount', { count: summary.data.salesCount })}
             </Text>
+            <Row label={t('reports.expenses')} value={`− ${formatPHP(summary.data.expenses)}`} />
+            <View className="h-px bg-line" />
+            <View className="flex-row items-baseline justify-between">
+              <Text weight="bold" className="text-xl">
+                {t('reports.netProfit')}
+              </Text>
+              <Text
+                weight="heading"
+                className={`text-3xl leading-[40px] ${summary.data.netProfit < 0 ? 'text-danger-ink' : 'text-brand-ink'}`}
+              >
+                {formatPHP(summary.data.netProfit)}
+              </Text>
+            </View>
           </View>
 
           <View className="gap-2 rounded-2xl border border-line bg-card p-4">
             <Text weight="bold" className="text-lg">
               {t('reports.byPayment')}
             </Text>
-            {(['cash', 'gcash', 'maya'] as const).map((m) => (
+            {(['cash', 'gcash', 'maya', 'utang'] as const).map((m) => (
               <Row key={m} label={t(`sales.${m}`)} value={formatPHP(summary.data.byPayment[m])} />
             ))}
           </View>

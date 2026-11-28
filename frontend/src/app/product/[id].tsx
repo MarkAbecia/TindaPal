@@ -198,6 +198,14 @@ function ProductEditor({
             onPress={() => router.push(`/stock-in?product=${product.id}`)}
           />
         )}
+        {product?.status === 'active' && (
+          <Button
+            icon="construct-outline"
+            variant="secondary"
+            label={t('adjust.title')}
+            onPress={() => router.push(`/adjust?product=${product.id}`)}
+          />
+        )}
         {isAdmin && product && (
           <Button
             icon="archive-outline"
