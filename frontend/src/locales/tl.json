@@ -1,0 +1,84 @@
+{
+  "app": {
+    "name": "TindaPal",
+    "tagline": "Ang kasama mo sa tindahan."
+  },
+  "common": {
+    "comingSoon": "Parating na",
+    "comingSoonBody": "Darating ang screen na ito sa Phase {{phase}}.",
+    "loading": "Sandali lang…",
+    "error": "May mali. Subukan ulit.",
+    "retry": "Subukan ulit",
+    "signOut": "Mag-sign out",
+    "switchUser": "Palit ng bantay",
+    "back": "Bumalik"
+  },
+  "auth": {
+    "adminSignIn": "Login ng may-ari",
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Mag-login",
+    "emailInvalid": "Tingnan ulit ang email.",
+    "passwordRequired": "Ilagay ang password mo.",
+    "badLogin": "Mali ang email o password.",
+    "whoIsOnDuty": "Sino ang bantay?",
+    "noEncoders": "Wala pang bantay. Puwede silang idagdag ng may-ari sa Settings.",
+    "storePhoneOff": "Hindi pa ito ang phone ng tindahan. Puwede itong i-set up ng may-ari sa Settings.",
+    "enterPin": "Ilagay ang PIN mo",
+    "pinHint": "4 hanggang 6 na numero",
+    "wrongPin": "Mali ang PIN. Subukan ulit.",
+    "locked": "Sobrang daming maling subok. Maghintay ng 15 minuto o magtanong sa may-ari.",
+    "noProfile": "Hindi naka-link sa tindahan ang account na ito."
+  },
+  "pin": {
+    "delete": "Burahin",
+    "ok": "OK",
+    "entered": "{{count}} numero na ang nailagay"
+  },
+  "sales": {
+    "title": "Benta",
+    "change": "Sukli",
+    "payment": "Bayad"
+  },
+  "products": {
+    "title": "Paninda"
+  },
+  "stock": {
+    "lowStock": "Paubos na"
+  },
+  "services": {
+    "title": "Serbisyo"
+  },
+  "wallets": {
+    "cashIn": "Cash-in",
+    "cashOut": "Cash-out",
+    "load": "Load",
+    "budget": "Nakalaang Pondo"
+  },
+  "utang": {
+    "title": "Utang"
+  },
+  "expenses": {
+    "title": "Gastos"
+  },
+  "reports": {
+    "title": "Ulat",
+    "grossProfit": "Tubo",
+    "cogs": "Puhunan",
+    "netProfit": "Malinis na Kita"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Wika",
+    "account": "Account",
+    "signedInAs": "Naka-login bilang {{name}}",
+    "roleAdmin": "May-ari",
+    "roleEncoder": "Bantay",
+    "storePhone": "Phone ng tindahan",
+    "storePhoneOn": "Ito ang phone ng tindahan. Dito nagla-login ang mga bantay gamit ang PIN nila.",
+    "storePhoneOffBody": "Gawin itong phone ng tindahan para makapag-login ang mga bantay gamit ang PIN.",
+    "storePhoneSetUp": "Gawing phone ng tindahan",
+    "storePhoneForget": "Huwag nang gamitin bilang phone ng tindahan",
+    "deviceName": "Phone ng tindahan"
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "app": {
+    "name": "TindaPal",
+    "tagline": "Your partner in the store."
+  },
+  "common": {
+    "comingSoon": "Coming soon",
+    "comingSoonBody": "This screen arrives in Phase {{phase}}.",
+    "loading": "One moment…",
+    "error": "Something went wrong. Please try again.",
+    "retry": "Try again",
+    "signOut": "Sign out",
+    "switchUser": "Switch user",
+    "back": "Back"
+  },
+  "auth": {
+    "adminSignIn": "Owner sign in",
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "emailInvalid": "Check the email address.",
+    "passwordRequired": "Enter your password.",
+    "badLogin": "Wrong email or password.",
+    "whoIsOnDuty": "Who's on duty?",
+    "noEncoders": "No helpers yet. The owner can add them in Settings.",
+    "storePhoneOff": "This phone isn't the store phone yet. The owner can set it up in Settings.",
+    "enterPin": "Enter your PIN",
+    "pinHint": "4 to 6 digits",
+    "wrongPin": "Wrong PIN. Try again.",
+    "locked": "Too many wrong tries. Wait 15 minutes or ask the owner.",
+    "noProfile": "This account isn't linked to a store."
+  },
+  "pin": {
+    "delete": "Delete",
+    "ok": "OK",
+    "entered": "{{count}} digits entered"
+  },
+  "sales": {
+    "title": "Sales",
+    "change": "Change",
+    "payment": "Payment"
+  },
+  "products": {
+    "title": "Products"
+  },
+  "stock": {
+    "lowStock": "Low stock"
+  },
+  "services": {
+    "title": "Services"
+  },
+  "wallets": {
+    "cashIn": "Cash-in",
+    "cashOut": "Cash-out",
+    "load": "Load",
+    "budget": "Allocated budget"
+  },
+  "utang": {
+    "title": "Credit"
+  },
+  "expenses": {
+    "title": "Expenses"
+  },
+  "reports": {
+    "title": "Reports",
+    "grossProfit": "Gross profit",
+    "cogs": "Cost of goods",
+    "netProfit": "Net profit"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "account": "Account",
+    "signedInAs": "Signed in as {{name}}",
+    "roleAdmin": "Owner",
+    "roleEncoder": "Helper",
+    "storePhone": "Store phone",
+    "storePhoneOn": "This is the store phone. Helpers sign in here with their PIN.",
+    "storePhoneOffBody": "Make this the shared store phone so helpers can sign in with a PIN.",
+    "storePhoneSetUp": "Make this the store phone",
+    "storePhoneForget": "Stop using as store phone",
+    "deviceName": "Store phone"
+  }
+}

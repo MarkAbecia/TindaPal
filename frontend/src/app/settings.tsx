@@ -1,0 +1,94 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, View } from 'react-native';
+
+import { LanguageToggle } from '@/components/LanguageToggle';
+import { Button, ErrorText, Text } from '@/components/ui';
+import { registerStorePhone, useDeviceToken } from '@/features/auth/api';
+import { forgetDeviceToken } from '@/features/auth/device';
+import { saveLanguage, useProfile } from '@/features/profile/api';
+import { supabase } from '@/lib/supabase';
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View className="gap-3 rounded-2xl border border-line bg-card p-4">
+      <Text weight="bold" className="text-lg">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+export default function Settings() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const profile = useProfile().data;
+  const token = useDeviceToken();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const isAdmin = profile?.role === 'admin';
+
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(false);
+    try {
+      await fn();
+      await queryClient.invalidateQueries({ queryKey: ['device-token'] });
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <ScrollView contentContainerClassName="gap-4 p-4">
+      <Section title={t('settings.language')}>
+        <View className="flex-row">
+          <LanguageToggle
+            onChange={(lang) => profile && saveLanguage(profile.id, lang).catch(() => setError(true))}
+          />
+        </View>
+      </Section>
+
+      {(isAdmin || token.data) && (
+        <Section title={t('settings.storePhone')}>
+          <Text className="text-base text-muted">
+            {t(token.data ? 'settings.storePhoneOn' : 'settings.storePhoneOffBody')}
+          </Text>
+          {isAdmin &&
+            (token.data ? (
+              // shortcut: forgets the token on this phone only; server-side revoke comes with user management (Phase 3)
+              <Button label={t('settings.storePhoneForget')} variant="secondary" busy={busy} onPress={() => run(forgetDeviceToken)} />
+            ) : (
+              <Button
+                label={t('settings.storePhoneSetUp')}
+                icon="phone-portrait-outline"
+                busy={busy}
+                onPress={() => run(() => registerStorePhone(t('settings.deviceName')))}
+              />
+            ))}
+        </Section>
+      )}
+
+      <Section title={t('settings.account')}>
+        {profile && (
+          <Text className="text-base">
+            {t('settings.signedInAs', { name: profile.full_name })} ·{' '}
+            {t(isAdmin ? 'settings.roleAdmin' : 'settings.roleEncoder')}
+          </Text>
+        )}
+        <Button
+          label={t(isAdmin ? 'common.signOut' : 'common.switchUser')}
+          variant="secondary"
+          icon="log-out-outline"
+          onPress={() => supabase.auth.signOut()}
+        />
+      </Section>
+
+      {error && <ErrorText>{t('common.error')}</ErrorText>}
+    </ScrollView>
+  );
+}

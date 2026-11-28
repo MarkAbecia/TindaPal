@@ -1,0 +1,67 @@
+import '../global.css';
+
+import { Baloo2_800ExtraBold } from '@expo-google-fonts/baloo-2';
+import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+
+import { restoreLanguage } from '@/lib/i18n';
+import { palette, themeVars } from '@/lib/theme';
+import { queryClient, useSession } from '@/stores/session';
+
+void SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const { t } = useTranslation();
+  const session = useSession((s) => s.session);
+  const ready = useSession((s) => s.ready);
+  // a font that fails to load falls back to the system face; never block the app on it
+  const [fontsLoaded, fontError] = useFonts({
+    Baloo2_800ExtraBold,
+    Inter_400Regular,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+  const [languageReady, setLanguageReady] = useState(false);
+  const done = ready && (fontsLoaded || !!fontError) && languageReady;
+
+  useEffect(() => {
+    void restoreLanguage().finally(() => setLanguageReady(true));
+  }, []);
+
+  useEffect(() => {
+    if (done) void SplashScreen.hideAsync();
+  }, [done]);
+
+  if (!done) return null;
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <View style={[{ flex: 1 }, themeVars]}>
+        <StatusBar style="dark" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: palette.canvas },
+            headerStyle: { backgroundColor: palette.card },
+            headerTintColor: palette.brandInk,
+            headerTitleStyle: { fontFamily: 'Baloo2_800ExtraBold', color: palette.fg },
+          }}
+        >
+          <Stack.Protected guard={!!session}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="settings" options={{ headerShown: true, title: t('settings.title') }} />
+          </Stack.Protected>
+          <Stack.Protected guard={!session}>
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
+        </Stack>
+      </View>
+    </QueryClientProvider>
+  );
+}

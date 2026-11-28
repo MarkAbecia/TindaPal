@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme colors are CSS variables set at the app root from src/lib/theme.ts.
+   These are the same values, as a fallback for anything rendered outside that root. */
+:root {
+  --canvas: 251 246 236;
+  --card: 255 255 255;
+  --surface: 255 246 224;
+  --fg: 30 42 40;
+  --muted: 90 102 99;
+  --line: 230 220 198;
+  --brand: 15 107 92;
+  --brand-ink: 15 107 92;
+  --brand-soft: 226 240 236;
+  --accent: 245 184 46;
+  --accent-ink: 199 125 0;
+  --danger: 228 87 46;
+  --danger-ink: 184 58 22;
+  --danger-soft: 252 233 227;
+}
+
+/* Web only: a visible keyboard focus ring on every control. */
+[role="button"]:focus-visible,
+[role="radio"]:focus-visible,
+input:focus-visible {
+  outline: 3px solid rgb(var(--brand));
+  outline-offset: 2px;
+}
