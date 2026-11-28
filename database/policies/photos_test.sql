@@ -27,7 +27,7 @@ begin
   execute 'set local role authenticated';
 end $$;
 create function pg_temp.objects(p_bucket text) returns int language sql security definer as $$
-  select count(*)::int from storage.objects where bucket_id = p_bucket
+  select count(*)::int from storage.objects where bucket_id = p_bucket and name like 'aaaaaaaa-5555-%'
 $$;
 create function pg_temp.kape_photo() returns text language sql security definer as $$
   select photo_path from public.products where id = 'aaaaaaaa-7777-4000-8000-000000000001'
