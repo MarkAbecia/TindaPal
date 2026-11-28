@@ -1,7 +1,7 @@
 -- Phase 2 permissions + money rules. Store A: admin_a, enc_a. Store B: admin_b.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-0000-4000-8000-000000000001', 'admin_a@test.local'),
@@ -82,6 +82,8 @@ select is(public.today_sales_count(), 1, 'encoder sees today''s sales count');
 -- ---------------------------------------------------------------- admin of store A
 select pg_temp.login('aaaaaaaa-0000-4000-8000-000000000001');
 select is((select unit_cost from public.product_costs), 7.5000::numeric, 'admin reads the unit cost');
+select is((select count(*)::int from public.audit_logs where entity = 'sales' and action <> 'insert'), 0,
+          'a sale is written once (no follow-up update in the audit log)');
 select results_eq('select gross, cost, profit from public.daily_summary()',
                   $$values (103.00::numeric, 90.00::numeric, 13.00::numeric)$$,
                   'Benta - Puhunan = Tubo (103 - 12 units x 7.50 = 13)');

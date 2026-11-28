@@ -59,6 +59,7 @@ declare
   v_price numeric(12,2);
   v_cost numeric(12,4);
   v_left int;
+  v_lines jsonb := '[]';
 begin
   if v_store is null then raise exception 'not_signed_in' using errcode = '42501'; end if;
 
@@ -79,10 +80,7 @@ begin
     and p.id in (select (e ->> 'product_id')::uuid from jsonb_array_elements(p_items) e)
   order by p.id for update;
 
-  insert into public.sales (store_id, client_id, payment_method, total, amount_paid, change_due, created_by)
-  values (v_store, p_client_id, p_payment, 0, 0, 0, auth.uid())
-  returning id into v_sale;
-
+  -- price every line first, so the sale is written once with its final total (one audit row)
   for v_item in
     select (e ->> 'product_id')::uuid as product_id, (e ->> 'qty')::int as qty,
            coalesce(e ->> 'as', 'piece') as sold_as
@@ -118,10 +116,8 @@ begin
     select c.unit_cost into v_cost from public.product_costs c where c.product_id = v_product.id;
     v_cost := coalesce(v_cost, 0);
 
-    insert into public.sale_items (sale_id, store_id, product_id, sold_as, qty, unit_qty,
-                                   unit_price, unit_cost, line_total, line_cost)
-    values (v_sale, v_store, v_product.id, v_item.sold_as::public.sold_as, v_item.qty, v_unit_qty,
-            v_price, v_cost, v_item.qty * v_price, round(v_unit_qty * v_cost, 2));
+    v_lines := v_lines || jsonb_build_object('product_id', v_product.id, 'sold_as', v_item.sold_as,
+      'qty', v_item.qty, 'unit_qty', v_unit_qty, 'unit_price', v_price, 'unit_cost', v_cost);
     v_total := v_total + v_item.qty * v_price;
   end loop;
 
@@ -134,8 +130,17 @@ begin
     v_paid := v_total;  -- e-wallet: exact amount, no sukli
   end if;
 
-  update public.sales s set total = v_total, amount_paid = v_paid, change_due = v_paid - v_total
-  where s.id = v_sale;
+  insert into public.sales (store_id, client_id, payment_method, total, amount_paid, change_due, created_by)
+  values (v_store, p_client_id, p_payment, v_total, v_paid, v_paid - v_total, auth.uid())
+  returning id into v_sale;
+  insert into public.sale_items (sale_id, store_id, product_id, sold_as, qty, unit_qty, unit_price,
+                                 unit_cost, line_total, line_cost)
+  select v_sale, v_store, (l ->> 'product_id')::uuid, (l ->> 'sold_as')::public.sold_as,
+         (l ->> 'qty')::int, (l ->> 'unit_qty')::int, (l ->> 'unit_price')::numeric,
+         (l ->> 'unit_cost')::numeric, (l ->> 'qty')::int * (l ->> 'unit_price')::numeric,
+         round((l ->> 'unit_qty')::int * (l ->> 'unit_cost')::numeric, 2)
+  from jsonb_array_elements(v_lines) l;
+
   return query select v_sale, v_total, v_paid - v_total;
 end $$;
 
